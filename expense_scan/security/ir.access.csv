@@ -4,7 +4,7 @@ access_expense_scan_export_template_user,expense.scan.export.template.user,expen
 access_expense_scan_export_template_manager,expense.scan.export.template.manager,expense.scan.export.template,hr_expense.group_hr_expense_manager,crud,
 access_expense_scan_export_column_user,expense.scan.export.column.user,expense.scan.export.column,base.group_user,r,
 access_expense_scan_export_column_manager,expense.scan.export.column.manager,expense.scan.export.column,hr_expense.group_hr_expense_manager,crud,
-access_expense_scan_sheet_wizard_user,expense.scan.sheet.wizard.user,expense.scan.sheet.wizard,base.group_user,crud,
+access_expense_scan_sheet_wizard_user,expense.scan.sheet.wizard.user,expense.scan.sheet.wizard,base.group_user,crud,"[('create_uid', '=', user.id)]"
 access_expense_scan_policy_user,expense.scan.policy.user,expense.scan.policy,base.group_user,r,
 access_expense_scan_policy_manager,expense.scan.policy.manager,expense.scan.policy,hr_expense.group_hr_expense_manager,crud,
 access_expense_scan_policy_rule_user,expense.scan.policy.rule.user,expense.scan.policy.rule,base.group_user,r,
@@ -23,7 +23,7 @@ expense_scan_sheet_archive_company_rule,Generated expense sheets: multi-company,
 access_expense_scan_place_user,Places: homes are private,expense.scan.place,base.group_user,cr,"['|', ('employee_id', '=', False), ('employee_id.user_id', '=', user.id)]"
 access_expense_scan_place_user_write,Places: an employee changes their home and the places they entered,expense.scan.place,base.group_user,u,"['|', ('employee_id.user_id', '=', user.id), '&', ('employee_id', '=', False), ('create_uid', '=', user.id)]"
 access_expense_scan_place_manager,Places: expense managers,expense.scan.place,hr_expense.group_hr_expense_manager,crud,"['|', ('employee_id', '=', False), ('employee_id.user_id', '=', user.id)]"
-access_expense_scan_place_hr,Places: all for HR,expense.scan.place,hr.group_hr_user,r,
+access_expense_scan_place_hr,Places: all for HR,expense.scan.place,hr.group_hr_user,ru,
 expense_scan_place_company_rule,Places: multi-company,expense.scan.place,,crud,"['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]"
 access_expense_mileage_vehicle_user,Mileage vehicle types: read,expense.mileage.vehicle,base.group_user,r,
 access_expense_mileage_vehicle_manager,Mileage vehicle types: expense managers,expense.mileage.vehicle,hr_expense.group_hr_expense_manager,crud,

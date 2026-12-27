@@ -39,6 +39,9 @@
                     <field name="expense_scan_reinvoice"/>
                     <div class="content-group" invisible="not expense_scan_reinvoice">
                         <div class="text-muted small ps-4">Suggests the employee's project running on the receipt date.</div>
+                        <div class="mt-2"><label for="expense_scan_reinvoice_base"/>
+                            <field name="expense_scan_reinvoice_base" class="ms-2"/>
+                            <div class="text-muted small ps-4">What the customer is charged for an expense, before the VAT of the invoice.</div></div>
                         <div class="mt-2"><field name="expense_scan_limit_projects"/>
                             <label for="expense_scan_limit_projects"/>
                             <div class="text-muted small ps-4">An employee is offered the projects they manage, have a task on or are assigned to.</div></div>
@@ -100,7 +103,7 @@
                         <div>
                             <button name="%(expense_scan.expense_mileage_scale_action)d"
                                     type="action" string="Mileage scale"
-                                    class="btn-link ps-0" icon="oi-arrow-right"/>
+                                    class="btn-link ps-0" icon="east"/>
                         </div>
                         <div class="text-muted small ps-4">
                             Employees with a vehicle (set on their record) are paid by the scale of the year,
@@ -109,7 +112,7 @@
                         <div>
                             <button name="%(expense_scan.expense_scan_place_action)d"
                                     type="action" string="Places"
-                                    class="btn-link ps-0" icon="oi-arrow-right"/>
+                                    class="btn-link ps-0" icon="east"/>
                         </div>
                         <div class="text-muted small ps-4">
                             Airports, stations, sites: the places offered as start or end.
@@ -124,7 +127,7 @@
                         <div>
                             <button name="%(expense_scan.expense_scan_policy_action)d"
                                     type="action" string="Expense Rules"
-                                    class="btn-link ps-0" icon="oi-arrow-right"/>
+                                    class="btn-link ps-0" icon="east"/>
                         </div>
                         <div class="text-muted small ps-4">
                             The delivered "Good practice" rules are on: open the list to adjust them or to switch them off.
@@ -132,7 +135,7 @@
                         <div>
                             <button name="%(expense_scan.expense_scan_export_template_action)d"
                                     type="action" string="Excel export templates"
-                                    class="btn-link ps-0" icon="oi-arrow-right"/>
+                                    class="btn-link ps-0" icon="east"/>
                         </div>
                         <div class="text-muted small ps-4">
                             The expense sheet is produced from the expense
@@ -251,7 +254,7 @@
                 <block name="expense_scan_support_container">
                     <setting id="expense_scan_help_setting" string="Help and feedback"
                              help="Opens a page of GitHub, public, where you write to the authors. Nothing is sent from your server.">
-                        <div class="content-group">
+                        <div class="content-group d-flex flex-column align-items-start">
                             <button name="action_expense_scan_report_bug" type="object" class="btn btn-link ps-0">
                                 <i class="oi me-1" data-icon="bug_report" aria-hidden="true"/>Report a bug
                             </button>
