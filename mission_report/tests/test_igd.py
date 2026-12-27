@@ -119,6 +119,15 @@ class TestIgd(TestSaleDelivery):
         self.assertAlmostEqual(sum(expenses.mapped('total_amount')), 9 * 48.30 + 2 * 36.40)
         self.assertEqual(set(expenses.project_id.ids), {self.project_a.id})
 
+    def test_a_generated_allowance_carries_no_tax(self):
+        """Flat allowances: the purchase tax of the category is not taken over."""
+        tax = self.env['account.tax'].create({
+            'name': "IGD taxe", 'amount': 10.0, 'type_tax_use': 'purchase', 'company_id': self.company.id})
+        (self.meal | self.lodging).write({'supplier_taxes_id': [(6, 0, tax.ids)]})
+        expenses = self._generated()
+        self.assertFalse(expenses.tax_ids)
+        self.assertEqual(set(expenses.mapped('tax_amount')), {0.0})
+
     def test_no_meal_on_a_day_with_a_real_meal(self):
         self.env['hr.expense'].create({
             'name': 'Déjeuner', 'employee_id': self.employee.id, 'product_id': self.real_meal.id,
@@ -329,3 +338,20 @@ class TestIgd(TestSaleDelivery):
         self.assertEqual(plain.reinvoice_mode, 'todo', "only IGD products are settled for the user")
         plain.write({'product_id': product.id})
         self.assertEqual(plain.reinvoice_mode, 'none')
+
+    def test_an_allowance_entered_by_hand_carries_no_tax(self):
+        tax = self.env['account.tax'].create({'name': 'TVA achat test', 'amount': 20.0, 'type_tax_use': 'purchase'})
+        other = self.env['product.product'].create({'name': 'Péage test', 'can_be_expensed': True})
+        (self.meal | other).supplier_taxes_id = tax
+        vals = {'name': 'Saisie', 'employee_id': self.employee.id, 'date': date(2031, 5, 5)}
+        manual = self.env['hr.expense'].create(dict(vals, product_id=self.meal.id))
+        self.assertFalse(manual.tax_ids)
+        moved = self.env['hr.expense'].create(dict(vals, product_id=other.id, total_amount_currency=36.0))
+        self.assertEqual(moved.tax_ids, tax)
+        if 'scan_tax_amount' in moved._fields:
+            moved.scan_tax_amount = 2.0
+        moved.product_id = self.meal
+        self.assertFalse(moved.tax_ids)
+        self.assertAlmostEqual(moved.tax_amount, 0.0)
+        if 'scan_tax_amount' in moved._fields:
+            self.assertAlmostEqual(moved.scan_tax_amount, 0.0)

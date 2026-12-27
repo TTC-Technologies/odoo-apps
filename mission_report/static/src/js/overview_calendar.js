@@ -14,6 +14,7 @@
 import { onMounted, onWillStart, onWillUnmount, onWillUpdateProps } from "@odoo/owl";
 import { browser } from "@web/core/browser/browser";
 import { serializeDate } from "@web/core/l10n/dates";
+import { _t } from "@web/core/l10n/translation";
 import { useBus, useService } from "@web/core/utils/hooks";
 import { patch } from "@web/core/utils/patch";
 
@@ -61,6 +62,10 @@ async function fetchHolidays(orm, model) {
 patch(TimeOffCalendarController.prototype, {
     setup() {
         super.setup(...arguments);
+        // Below 1024 px the side panel takes too much of the month: folded, unless the person opened it.
+        if (window.innerWidth < 1024 && browser.sessionStorage.getItem("calendar.showSideBar") === null) {
+            this.state.showSideBar = false;
+        }
         // Le numéro d'une semaine ouvre la semaine, le numéro d'un jour ouvre le jour. Le clic
         // est capté avant FullCalendar, dont la sélection d'une case créerait une saisie.
         this.onNumberEvent = (ev) => this.goFromNumber(ev);
@@ -146,7 +151,7 @@ patch(TimeOffReportCalendarController.prototype, {
                 TimeOffFormViewDialog,
                 {
                     resModel: "hr.leave",
-                    title: "Nouvelle saisie",
+                    title: _t("New entry"),
                     context,
                     size: "md",
                     onRecordSaved: () => this.model.load(),

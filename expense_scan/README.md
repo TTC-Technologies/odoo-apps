@@ -17,7 +17,7 @@ token, no document sent to a third party.
 | **One tap** | The **Scan** (mobile) / **Upload** (desktop) button of the expense list opens the camera or the photo library directly. |
 | **Crop** | The edges of the receipt are detected in the photo, the perspective is corrected, the image is cut out. |
 | **Straighten** | The remaining tilt of the lines is measured and cancelled; a photo taken sideways (quarter turn) is turned upright. |
-| **Read** | AI reads the receipt: the PP-OCR neural networks (text area detection + recognition), on your own server, in about 0.65 s (median, 4 threads) to 1.2 s (1 thread) on a recent processor. |
+| **Read** | OCR reads the receipt, without generative AI: the PP-OCR neural networks (text area detection + recognition), on your own server, in about 0.65 s (median, 4 threads) to 1.2 s (1 thread) on a recent processor. |
 | **Extract** | Merchant, date, time, total, currency and tax are extracted, each with a confidence score. |
 | **Review** | The form opens at once, receipt on one side, fields on the other: the scan runs in the background, shows its progress and fills the fields as it goes. A hint appears under each field to check (date, total, tax, category...) and goes away once it is corrected. |
 
@@ -117,7 +117,7 @@ and the system package manager for Tesseract and Poppler:
 | `pytesseract` + a `tesseract-ocr-<lang>` package | fallback engine | no, optional |
 
 ```bash
-pip install opencv-python-headless rapidocr onnxruntime pdf2image openpyxl
+pip install opencv-python-headless rapidocr onnxruntime pdf2image openpyxl phonenumbers
 sudo apt install poppler-utils
 ```
 
@@ -157,7 +157,9 @@ are gathered under *Receipt scanner: advanced options*.
 - **Re-invoicing**: *Re-invoice expenses to a project*, off by default (not
   every organisation works by project), and *Limit the projects to the
   employee's own* once it is on (on by default; a project manager or an
-  administrator always sees every project).
+  administrator always sees every project). *Re-invoicing base*: the amount
+  paid, VAT included (the default), or the amount without the VAT the company
+  recovers; the customer invoice adds its own VAT in both cases.
 - **Fields filled in by the scan**: *Use the tax read on the receipt* is on
   by default: the tax printed on the receipt goes to the journal entry, and
   the tax of its rate is set on the expense. *Look up the vendor* is off by
@@ -174,7 +176,7 @@ are gathered under *Receipt scanner: advanced options*.
 Under *Receipt scanner: advanced options*:
 
 - **Reading engine**: `Automatic` uses RapidOCR (the PP-OCR neural networks,
-  the more accurate of the two) if available, otherwise AI Tesseract, its
+  the more accurate of the two) if available, otherwise Tesseract, its
   neural-network fallback. *Reading models*: "Precise" (default) or "Fast",
   the smallest PP-OCRv6 models, about three times faster for a few more
   receipts to correct (3 to 7 totals in 100 on the module's test receipts).
@@ -231,8 +233,9 @@ and its own requirements.
   cannot approve an expense left "to decide". Once approved, the
   expense is added up with the others of its project on the **expense line**
   of the project's sales order (the line whose product can be expensed): its
-  quantity is the amount incl. tax, at a unit price of 1, so one invoice line
-  carries the month's expenses. The line only moves when no expense of the
+  quantity is the amount re-invoiced (by default the amount paid, VAT
+  included), at a unit price of 1, so one invoice line carries the month's
+  expenses. An expense on an invoice keeps the amount it was invoiced at. The line only moves when no expense of the
   project is left waiting for the manager or for a decision (an activity
   on the order says so). When the invoice is posted, the expenses it covers
   are posted too, unless they were posted by hand before, to repay the
@@ -382,6 +385,9 @@ on the same list of positioned words.
 
 ## Known limits
 
+- **Receipt tax on an expense paid by the company**: a tax read on the receipt that differs from the one the
+  rate gives cannot yet be posted on this path. The posting is refused with the way out (reimburse the employee,
+  or empty "Receipt tax").
 - **Recognition model**: the module keeps the first set of models that reads
   its control receipt back. On `rapidocr` 3.9.2, the `latin` models load but
   recognise nothing; they are therefore skipped in favour of the library's

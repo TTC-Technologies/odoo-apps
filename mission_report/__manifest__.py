@@ -3,8 +3,8 @@
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl-3.0).
 {
     'name': 'Mission Activity Reports',
-    'version': '19.0.2.38.3',
-    'summary': 'Monthly activity report (CRA) by mission: timesheet alternative, days delivered on sales orders, invoice by delivered days, margin and long-distance allowances',
+    'version': '19.0.2.40.3',
+    'summary': "Monthly activity report (CRA, compte rendu d'activité) a mission report and consultant timesheet alternative, by day or hour. Daily rate, days delivered on sales orders.",
     'description': """
 Mission Activity Reports
 ========================
@@ -15,8 +15,12 @@ Also: PDF and Excel reports, phases of a mission, long-distance allowances, miss
 Requires the Python package openpyxl. Works with the sibling module expense_scan (optional).
     """,
     'category': 'Human Resources',
-    'images': ['static/description/main_screenshot.png'],
+    'images': [
+        'static/description/steps_screenshot.png',
+        'static/description/main_screenshot.png',
+    ],
     'author': 'T.T.C. SAS',
+    'support': 'ttc@green-engine.eu',
     'website': 'https://github.com/Ch0c0latine/mission_report',
     'license': 'LGPL-3',
     'external_dependencies': {'python': ['openpyxl']},
@@ -82,6 +86,7 @@ Requires the Python package openpyxl. Works with the sibling module expense_scan
         ],
     },
     'pre_init_hook': 'pre_init_hook',
+    'uninstall_hook': 'uninstall_hook',
     'installable': True,
     'application': True,
 }

@@ -293,8 +293,32 @@ class ExpenseScanSheet(models.AbstractModel):
         return rates[0] / 100.0 if len(rates) == 1 else ''
 
     @api.model
+    def _client_kind(self):
+        """The sheet sent to the customer: its amounts are those the expense line bills."""
+        return self.env.context.get('expense_scan_sheet_kind') == 'client'
+
+    @api.model
+    def _client_amounts(self, expense, rate):
+        """``(rate, charged, VAT taken off, total)`` of a re-invoiced expense on the client sheet.
+
+        The first column is what the customer is charged, as on the order line and the invoice. With
+        the base "Amount paid", that is the whole amount, VAT included: no VAT is taken off (0 %).
+        With the base "Without the VAT the company recovers", the VAT taken off is that VAT.
+        """
+        charged = expense._expense_scan_charged() if expense.reinvoice_mode == 'project' else 0.0
+        company = expense.company_id or self.env.company
+        taken_off = 0.0
+        if rate != 0.0 and company.expense_scan_reinvoice_base == 'cost' \
+                and expense._expense_scan_fixed_distance_amount() is None:
+            taken_off = max(expense.total_amount - charged, 0.0)
+        if company.currency_id.is_zero(taken_off):
+            return 0.0, charged, 0.0, charged
+        return rate, charged, taken_off, charged + taken_off
+
+    @api.model
     def _lines(self, expenses):
         """Numbered lines, in chronological order."""
+        client = self._client_kind()
         ordered = expenses.sorted(lambda e: (
             e.date or date.min, e.scan_datetime or fields.Datetime.from_string('1970-01-01'), e.id))
         lines = []
@@ -318,6 +342,8 @@ class ExpenseScanSheet(models.AbstractModel):
             # receipt without readable VAT).
             total_tva = 0.0 if rate == 0.0 else expense.tax_amount
             total_ht = total_ttc - total_tva
+            if client:
+                rate, total_ht, total_tva, total_ttc = self._client_amounts(expense, rate)
             lines.append({
                 'expense': expense,
                 'number': number,
@@ -370,8 +396,9 @@ class ExpenseScanSheet(models.AbstractModel):
             'total_tva': sum(line['total_tva'] for line in lines),
             'total_ttc': sum(line['total_ttc'] for line in lines),
             # What the company owes the employee: the expenses the employee paid.
-            'a_rembourser': sum(line['total_ttc'] for line in lines
+            'a_rembourser': sum(line['expense'].total_amount for line in lines
                                 if line['expense'].payment_mode == 'own_account'),
+            'client': self._client_kind(),
             'societe': expenses.company_id[:1].name or '',
         }
 
@@ -403,6 +430,8 @@ class ExpenseScanSheet(models.AbstractModel):
                 row['label'] = "%s %%" % self.env['hr.expense']._expense_scan_rate_text(row['rate'] * 100)
                 if row['mixed']:
                     row['label'] += _(" (incl. mixed rates)")
+            elif self._client_kind():
+                row['label'] = _("Re-invoiced as paid, VAT included")
             else:
                 row['label'] = _("No recoverable VAT")
         return rows
@@ -701,13 +730,16 @@ class ExpenseScanSheet(models.AbstractModel):
     def _file_stem(self, expenses, prefix):
         lines = self._lines(expenses)
         header = self._header(expenses, lines)
-        start = header['date_debut']
-        period = start.strftime('%m-%Y') if start else ''
+        # A sheet over several months is named with its first and last ones.
+        months = [day.strftime('%m-%Y') for day in (header['date_debut'], header['date_fin']) if day]
+        period = "_".join(dict.fromkeys(months))
+        # One person has one employee record per company: named once.
+        names = ", ".join(dict.fromkeys(expenses.employee_id.mapped('name')))
         # The internal sheet (every expense, to reimburse the employee) and the client one (re-invoiced expenses)
         # carry their kind in their name, so that one is not sent for the other.
         kind = {'internal': _("internal"), 'client': _("client")}.get(
             self.env.context.get('expense_scan_sheet_kind'), '')
-        stem = "_".join(part for part in (prefix, kind, header['salarie'], period) if part)
+        stem = "_".join(part for part in (prefix, kind, names, period) if part)
         return re.sub(r'[\\/:*?"<>|]+', '-', stem)
 
     @api.model
@@ -824,8 +856,11 @@ class ExpenseScanSheetWizard(models.TransientModel):
         if self.env.context.get('active_model') == 'hr.expense':
             ids = self.env.context.get('active_ids') or []
             values['expense_ids'] = [(6, 0, ids)]
-            projects = self.env['hr.expense'].browse(ids).project_id
-            if len(projects) == 1 and 'project_ids' in fields_list:
+            expenses = self.env['hr.expense'].browse(ids)
+            projects = expenses.project_id
+            # A filter that would leave part of the selection out is not prefilled.
+            if len(projects) == 1 and len(expenses.filtered('project_id')) == len(expenses) \
+                    and 'project_ids' in fields_list:
                 values['project_ids'] = [(6, 0, projects.ids)]
         elif values.get('period'):
             date_from, date_to = self._period_dates(values['period'])
@@ -908,7 +943,7 @@ class ExpenseScanSheetWizard(models.TransientModel):
             wizard.selected_count = len(selected)
             currency = self.env.company.currency_id
             if wizard.scope == 'reinvoice':
-                # What goes to the customer is the cost without the VAT the company recovers.
+                # What goes to the customer: the amount of the order line (see `_expense_scan_reinvoice_base`).
                 wizard.selected_summary = _(
                     "%(count)s expense(s), %(employees)s employee(s), %(amount)s re-invoiced",
                     count=len(selected), employees=len(selected.employee_id),

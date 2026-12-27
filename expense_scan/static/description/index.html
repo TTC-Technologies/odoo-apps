@@ -1,8 +1,23 @@
 <section class="oe_container">
     <div class="oe_row oe_spaced">
         <h2 class="oe_slogan" style="color:#875A7B;">Expense Receipt Scanner</h2>
-        <h3 class="oe_slogan">A local AI reads your receipts.<br/>
+        <h3 class="oe_slogan">Receipt reading without generative AI.<br/>
             Photograph one, get a filled-in expense.</h3>
+    </div>
+</section>
+
+<section class="oe_container">
+    <div class="oe_row oe_spaced">
+        <div class="oe_span12">
+            <div style="border:2px solid #875A7B; border-radius:8px; padding:16px; text-align:center;">
+                <p style="margin:0; font-size:18px; font-weight:bold; color:#875A7B;">Free &middot; LGPL-3 &middot; Self-hosted Odoo or Odoo.sh</p>
+                <p style="margin:6px 0 0 0;">Not available on Odoo Online.</p>
+            </div>
+            <div lang="fr" style="margin-top:16px; padding:16px; border-radius:8px; background:#f5f0f4; color:#333;">
+                <h4 style="margin:0 0 8px 0; color:#875A7B;">En français</h4>
+                <p style="margin:0;">Scanner de reçus et notes de frais pour Odoo : une photo du ticket remplit la note de frais (commerçant, date, montant, TVA, catégorie). Sans IA générative : aucun modèle de langage n'écrit vos montants. OCR local sur votre serveur, sans clé API ni coût par lecture. Frais kilométriques et refacturation au client (avec l'application Ventes). Interface en français. Module gratuit (LGPL-3), pour un Odoo hébergé par vos soins ou sur Odoo.sh, pas pour Odoo Online.</p>
+            </div>
+        </div>
     </div>
 </section>
 
@@ -13,6 +28,9 @@
                 ONNX Runtime) reads the text, and a parser written for this module turns it into an expense:
                 merchant, date, total, currency, tax, category. No API key, no account, no fee per scan, and no
                 receipt ever leaves your server.</p>
+            <p class="text-center"><b>No generative AI:</b> no language model writes or completes your amounts, and the
+                same photo gives the same reading. A reading can still be wrong: doubtful fields are flagged, and you
+                check the expense before submitting it.</p>
             <div class="text-center mt16 mb16">
                 <img src="main_screenshot.png" alt="Before and after: a receipt photo is attached to an expense, then read: date, total, tax, category and merchant are filled in" class="img-fluid shadow" style="max-width:100%; border-radius:6px"/>
             </div>
@@ -29,9 +47,10 @@
             <ul>
                 <li><b>One module, open source (LGPL-3).</b> It installs on its own, on Odoo Community, and it does
                     not depend on any outside service, paid or free.</li>
-                <li><b>Local AI, small footprint.</b> The OCR models weigh about 30 MB. The parser is plain code,
-                    not a language model: it was written and tuned on a large set of real receipts from several
-                    countries, and checked against known amounts.</li>
+                <li><b>No generative AI, small footprint.</b> The OCR models weigh about 30 MB. The amounts are picked out
+                    by written rules, not by a language model: the rules were written and tuned on a large set of
+                    real receipts from several countries, and checked against known amounts. Categories are also
+                    learnt from the expenses your team has already filed.</li>
                 <li><b>It tells you what it is not sure about.</b> A doubtful field carries a hint under it, so you
                     check one field rather than the whole receipt. The module never approves an expense by itself.</li>
                 <li><b>Eleven languages</b> for the interface: English, French, Spanish, German, Italian, Dutch,
@@ -71,6 +90,31 @@
                     <h4>3. Review</h4>
                     <p>The form opens at once, receipt on one side, fields on the other. A hint shows under each
                         field to check, and goes away once it is corrected.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="oe_container">
+    <div class="oe_row oe_spaced">
+        <div class="oe_span12">
+            <h3 class="text-center" style="text-align:center;">Install in three steps</h3>
+            <div style="display:flex; flex-wrap:wrap; margin:0 -8px;">
+                <div style="flex:1 1 220px; margin:8px; padding:16px; border:1px solid #ddd; border-radius:8px; background:#fff; text-align:left; min-width:0;">
+                    <div style="font-size:28px; font-weight:bold; color:#875A7B;">1</div>
+                    <h4 style="margin:4px 0 8px 0; color:#333;">Install the packages</h4>
+                    <p style="margin:0; color:#333; overflow-wrap:anywhere;">In the Python environment of Odoo: <code style="white-space:normal;">pip install opencv-python-headless rapidocr onnxruntime pdf2image openpyxl phonenumbers</code>. On the server: <code style="white-space:normal;">apt install poppler-utils</code>. On Odoo.sh, list the Python packages in the <code style="white-space:normal;">requirements.txt</code> of your repository.</p>
+                </div>
+                <div style="flex:1 1 220px; margin:8px; padding:16px; border:1px solid #ddd; border-radius:8px; background:#fff; text-align:left; min-width:0;">
+                    <div style="font-size:28px; font-weight:bold; color:#875A7B;">2</div>
+                    <h4 style="margin:4px 0 8px 0; color:#333;">Add the module</h4>
+                    <p style="margin:0; color:#333; overflow-wrap:anywhere;">Put the <code style="white-space:normal;">expense_scan</code> folder in your addons path and restart Odoo. In developer mode, open Apps and click <i>Update Apps List</i>.</p>
+                </div>
+                <div style="flex:1 1 220px; margin:8px; padding:16px; border:1px solid #ddd; border-radius:8px; background:#fff; text-align:left; min-width:0;">
+                    <div style="font-size:28px; font-weight:bold; color:#875A7B;">3</div>
+                    <h4 style="margin:4px 0 8px 0; color:#333;">Install and test</h4>
+                    <p style="margin:0; color:#333; overflow-wrap:anywhere;">Install <i>Expense Receipt Scanner</i> from Apps, then click <i>Test and preload the engine</i> in the Expenses settings: the OCR models are downloaded once (the server needs Internet access).</p>
                 </div>
             </div>
         </div>
@@ -242,7 +286,7 @@
                 </tbody>
             </table>
             <p>No GPU, no extra service, no extra daemon. Tesseract is optional, as a fallback engine.</p>
-            <pre>pip install opencv-python-headless rapidocr onnxruntime pdf2image openpyxl
+            <pre>pip install opencv-python-headless rapidocr onnxruntime pdf2image openpyxl phonenumbers
 sudo apt install poppler-utils</pre>
             <p>The Python packages and <code>pdftoppm</code> are declared in the manifest: if one is missing, Odoo
                 names it when you install the module instead of leaving a module that cannot read a receipt. With

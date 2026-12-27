@@ -1478,6 +1478,7 @@ msgstr "Écart avec la commande"
 #. module: mission_report
 #: model_terms:ir.ui.view,arch_db:mission_report.mission_activity_report_export_view_form
 #: model_terms:ir.ui.view,arch_db:mission_report.mission_public_holiday_wizard_view_form
+#: model_terms:ir.ui.view,arch_db:mission_report.mission_activity_report_validation_view_form
 msgid "Discard"
 msgstr "Annuler"
 
@@ -2814,11 +2815,6 @@ msgid "Month grid"
 msgstr "Grille du mois"
 
 #. module: mission_report
-#: model:ir.model.fields,field_description:mission_report.field_mission_activity_report__month_label
-msgid "Month in letters"
-msgstr "Mois en lettres"
-
-#. module: mission_report
 #: model:ir.model,name:mission_report.model_mission_margin_month
 msgid "Month of the billing forecast of a margin calculation"
 msgstr "Mois du prévisionnel de facturation d'un calcul de marge"
@@ -3463,6 +3459,7 @@ msgid "Per hour"
 msgstr "À l'heure"
 
 #. module: mission_report
+#: model:ir.model.fields,field_description:mission_report.field_mission_activity_report__month_label
 #: model:ir.model.fields,field_description:mission_report.field_mission_igd_rate__label
 #: model:ir.model.fields,field_description:mission_report.field_mission_margin_igd__label
 msgid "Period"
@@ -5203,6 +5200,7 @@ msgstr "journalier"
 #. odoo-python
 #: code:addons/mission_report/models/billing_unit.py:0
 #: code:addons/mission_report/models/volet.py:0
+#: model_terms:ir.ui.view,arch_db:mission_report.activity_report_grid
 msgid "day"
 msgstr "jour"
 
@@ -5403,6 +5401,11 @@ msgstr ""
 "valider : un mois validé incomplet est facturé incomplet."
 
 #. module: mission_report
+#: model_terms:ir.ui.view,arch_db:mission_report.mission_activity_report_view_form
+msgid "working days of the month have no mission and no time off entered. Enter them so that the month is complete: a month validated incomplete is invoiced incomplete."
+msgstr "jours ouvrés du mois sans mission ni congé saisis. Saisissez-les pour que le mois soit complet : un mois validé incomplet est facturé incomplet."
+
+#. module: mission_report
 #. odoo-python
 #: code:addons/mission_report/models/volet.py:0
 msgid "Actual expenses of %s"
@@ -5489,12 +5492,6 @@ msgid "Billed by the hour, apart"
 msgstr "Facturée à l'heure, à part"
 
 #. module: mission_report
-#: model:ir.model.fields,help:mission_report.field_product_product__mission_hourly
-#: model:ir.model.fields,help:mission_report.field_product_template__mission_hourly
-msgid "Service billed in hours on a mission order billed per day: the days and half days of the reports never go to its line. Its delivered quantity (the hours of remote assistance, for instance) is entered by hand on the line. It shows in hours (\"1 h\") on the quote."
-msgstr "Prestation facturée en heures sur une affaire au jour : les journées et demi-journées des comptes rendus n'y vont jamais. Sa quantité livrée (les heures d'assistance à distance, par exemple) se saisit à la main sur la ligne. Elle s'affiche en heures (« 1 h ») au devis."
-
-#. module: mission_report
 #. odoo-python
 #: code:addons/mission_report/models/volet.py:0
 msgid ""
@@ -5560,3 +5557,231 @@ msgstr "Vue d'ensemble"
 #: model:ir.ui.menu,name:hr_holidays.menu_hr_holidays_report
 msgid "Analysis"
 msgstr "Analyse"
+
+#. module: mission_report
+#. odoo-python
+#: code:addons/mission_report/models/activity_report_sale.py:0
+msgid ""
+"%(line)s: %(quantity)s invoiced, of which %(in_month)s validated in "
+"%(month)s. The rest comes from other months: check the activity reports. "
+"Validated days by month: %(detail)s."
+msgstr "%(line)s : %(quantity)s facturés, dont %(in_month)s validés en %(month)s. Le reste vient d'autres mois : vérifiez les comptes rendus. Jours validés par mois : %(detail)s."
+
+#. module: mission_report
+#. odoo-python
+#: code:addons/mission_report/models/activity_report_sale.py:0
+msgid "%(line)s: delivered %(old)s, now %(new)s"
+msgstr "%(line)s : livré %(old)s, désormais %(new)s"
+
+#. module: mission_report
+#. odoo-python
+#: code:addons/mission_report/models/activity_report_sale.py:0
+msgid ""
+"%(mission)s: %(count)s day(s) not delivered, from %(first)s to %(last)s: "
+"they are counted in days while this order is billed per hour."
+msgstr "%(mission)s : %(count)s jour(s) non livré(s), du %(first)s au %(last)s : ils sont comptés en jours alors que cette affaire est facturée à l'heure."
+
+#. module: mission_report
+#. odoo-python
+#: code:addons/mission_report/models/activity_report_sale.py:0
+msgid ""
+"%(mission)s: %(count)s day(s), from %(first)s to %(last)s, outside the "
+"period of the order or of its lines, counted on the nearest one: check the "
+"delivered quantities."
+msgstr "%(mission)s : %(count)s jour(s), du %(first)s au %(last)s, hors de la période de l'affaire ou de ses lignes, comptés sur la plus proche : vérifiez les quantités livrées."
+
+#. module: mission_report
+#. odoo-python
+#: code:addons/mission_report/models/activity_report_sale.py:0
+msgid ""
+"%(mission)s: hours of %(count)s day(s) not delivered, from %(first)s to "
+"%(last)s: they are counted in hours while this order is billed per day."
+msgstr "%(mission)s : heures de %(count)s jour(s) non livrées, du %(first)s au %(last)s : elles sont comptées en heures alors que cette affaire est facturée au jour."
+
+#. module: mission_report
+#. odoo-python
+#: code:addons/mission_report/models/activity_report_sale.py:0
+msgid ""
+"%(mission)s: the delivered quantity of the line \"%(line)s\" could not be "
+"written: %(error)s"
+msgstr "%(mission)s : la quantité livrée de la ligne « %(line)s » n'a pas pu être écrite : %(error)s"
+
+#. module: mission_report
+#: model:ir.model.fields,help:mission_report.field_product_product__mission_half_day_of_id
+#: model:ir.model.fields,help:mission_report.field_product_template__mission_half_day_of_id
+msgid ""
+"Half day product: the service whose half day it replaces when the order "
+"carries both. Left empty, it replaces the first service of the order, "
+"whatever the order of the lines means."
+msgstr "Article demi-journée : la prestation dont il remplace la demi-journée quand l'affaire porte les deux. Vide, il remplace la première prestation de l'affaire, selon l'ordre des lignes."
+
+#. module: mission_report
+#: model:ir.model.fields,field_description:mission_report.field_product_product__mission_half_day_of_id
+#: model:ir.model.fields,field_description:mission_report.field_product_template__mission_half_day_of_id
+msgid "Replaces the half of"
+msgstr "Remplace la demie de"
+
+#. module: mission_report
+#: model:ir.model.fields,help:mission_report.field_product_product__mission_hourly
+#: model:ir.model.fields,help:mission_report.field_product_template__mission_hourly
+msgid ""
+"Service billed in hours on a mission order billed per day: the days and half"
+" days of the reports never go to its line. Its delivered quantity (the hours"
+" of remote assistance, for instance) is entered by hand on the line, as the "
+"total since the start of the order (not the hours of the month). It shows in"
+" hours (\"1 h\") on the quote."
+msgstr "Prestation facturée à l'heure sur une affaire au jour : les jours et demi-journées des comptes rendus ne vont jamais sur sa ligne. Sa quantité livrée (les heures d'assistance à distance, par exemple) se saisit à la main sur la ligne, en cumul depuis le début de l'affaire (et non les heures du mois). Elle s'affiche en heures (« 1 h ») sur le devis."
+
+#. module: mission_report
+#. odoo-python
+#: code:addons/mission_report/models/mission_orders.py:0
+msgid ""
+"The \"Half days\" box cannot be unticked: half-day entries of the mission "
+"are still to be billed (%(dates)s). Change them first."
+msgstr "La case « Demi-journées » ne peut pas être décochée : des demi-journées de la mission restent à facturer (%(dates)s). Modifiez-les d'abord."
+
+#. module: mission_report
+#. odoo-python
+#: code:addons/mission_report/models/activity_report_sale.py:0
+msgid ""
+"The validated days of the mission changed after this draft was created: "
+"check its quantities."
+msgstr "Les jours validés de la mission ont changé après la création de ce brouillon : vérifiez ses quantités."
+
+#. module: mission_report
+#. odoo-python
+#: code:addons/mission_report/models/activity_report.py:0
+msgid "Incomplete working days of %(month)s, without enough mission or time off: %(count)s (%(days)s)."
+msgstr "Jours ouvrés incomplets en %(month)s, sans mission ni congé suffisants : %(count)s (%(days)s)."
+
+#. module: mission_report
+#. odoo-python
+#: code:addons/mission_report/models/activity_report.py:0
+msgid "%s time off request(s) of the month wait for approval: they are not counted."
+msgstr "%s demande(s) de congé du mois en attente d'approbation : elles ne sont pas comptées."
+
+#. module: mission_report
+#. odoo-python
+#: code:addons/mission_report/models/activity_report.py:0
+msgid "A month validated incomplete is invoiced incomplete."
+msgstr "Un mois validé incomplet est facturé incomplet."
+
+#. module: mission_report
+#. odoo-python
+#: code:addons/mission_report/models/hr_leave.py:0
+msgid "An approved mission entry cannot become a time off: delete it, then enter the time off."
+msgstr "Une saisie de mission approuvée ne peut pas devenir un congé : supprimez-la, puis saisissez le congé."
+
+#. module: mission_report
+#: model_terms:ir.ui.view,arch_db:mission_report.mission_activity_report_view_form
+msgid "Ask your manager to enter them."
+msgstr "Demandez à votre responsable de les saisir."
+
+#. module: mission_report
+#: model:ir.model.fields,field_description:mission_report.field_mission_activity_report__can_reset
+msgid "Can Reset"
+msgstr "Peut remettre en brouillon"
+
+#. module: mission_report
+#: model:ir.model.fields,field_description:mission_report.field_mission_activity_report__can_validate
+msgid "Can Validate"
+msgstr "Peut valider"
+
+#. module: mission_report
+#. odoo-python
+#: code:addons/mission_report/models/hr_leave.py:0
+msgid "Choose a mission or a time off type before saving the entry."
+msgstr "Choisissez une mission ou un type de congé avant d'enregistrer la saisie."
+
+#. module: mission_report
+#: model:ir.actions.act_window,name:mission_report.action_mission_igd_wizard
+#: model:ir.ui.menu,name:mission_report.menu_mission_igd
+msgid "Generate the travel allowances (IGD)"
+msgstr "Générer les indemnités de grand déplacement (IGD)"
+
+#. module: mission_report
+#: model:ir.model.fields,field_description:mission_report.field_mission_activity_report_validation__message
+msgid "Message"
+msgstr "Message"
+
+#. module: mission_report
+#: model:ir.model.fields,field_description:mission_report.field_hr_leave__mission_can_choose_employee
+msgid "Mission Can Choose Employee"
+msgstr "Peut choisir le salarié"
+
+#. module: mission_report
+#: model:ir.model.fields,field_description:mission_report.field_hr_leave__mission_editable
+#: model:ir.model.fields,field_description:mission_report.field_hr_leave_report_calendar__mission_editable
+msgid "Mission Editable"
+msgstr "Saisie modifiable"
+
+#. module: mission_report
+#: model:ir.model.fields,field_description:mission_report.field_hr_leave__mission_locked_message
+msgid "Mission Locked Message"
+msgstr "Motif du verrouillage"
+
+#. module: mission_report
+#: model:ir.model.fields,field_description:mission_report.field_hr_leave__mission_no_leave_right
+msgid "Mission No Leave Right"
+msgstr "Aucun droit à congé"
+
+#. module: mission_report
+#: model_terms:ir.ui.view,arch_db:mission_report.hr_leave_view_form_inherit_mission_report
+msgid "No mission: ask your manager to assign you a task of the project."
+msgstr "Aucune mission : demandez à votre responsable de vous affecter une tâche du projet."
+
+#. module: mission_report
+#: model_terms:ir.ui.view,arch_db:mission_report.hr_leave_view_form_inherit_mission_report
+msgid "No time off type is chosen: you have no days left on an allocation for these dates. Choose the\n                    type yourself (sick leave, unpaid leave...) or ask your manager for an allocation."
+msgstr "Aucun type de congé n'est choisi : il ne vous reste aucun jour sur une allocation pour ces dates. Choisissez vous-même le type (maladie, sans solde…) ou demandez une allocation à votre responsable."
+
+#. module: mission_report
+#. odoo-python
+#: code:addons/mission_report/models/hr_leave.py:0
+msgid "Put your report back to draft first (\"Back to draft\" on the report)."
+msgstr "Remettez d'abord votre compte rendu en brouillon (« Remettre en brouillon » sur le compte rendu)."
+
+#. module: mission_report
+#. odoo-python
+#: code:addons/mission_report/models/activity_report.py:0
+#: model_terms:ir.ui.view,arch_db:mission_report.mission_activity_report_validation_view_form
+msgid "Validate an incomplete month"
+msgstr "Valider un mois incomplet"
+
+#. module: mission_report
+#: model_terms:ir.ui.view,arch_db:mission_report.mission_activity_report_validation_view_form
+msgid "Validate anyway"
+msgstr "Valider quand même"
+
+#. module: mission_report
+#: model:ir.model,name:mission_report.model_mission_activity_report_validation
+msgid "Validation of an incomplete month"
+msgstr "Validation d'un mois incomplet"
+
+#. module: mission_report
+#: model_terms:ir.ui.view,arch_db:mission_report.activity_report_grid
+msgid "<span>No entry</span>"
+msgstr "<span>Sans saisie</span>"
+
+#. module: mission_report
+#. odoo-python
+#: code:addons/mission_report/models/activity_report.py:0
+msgid "Only a manager can give a report to another employee."
+msgstr "Seul un responsable peut attribuer un compte rendu à un autre salarié."
+
+#. module: mission_report
+#. odoo-python
+#: code:addons/mission_report/models/activity_report_sale.py:0
+msgid "%(line)s, shared by several missions (%(missions)s): delivered %(old)s, now %(new)s"
+msgstr "%(line)s, commune à plusieurs missions (%(missions)s) : livré %(old)s, désormais %(new)s"
+
+#. module: mission_report
+#. odoo-javascript
+#: code:addons/mission_report/static/src/js/overview_calendar.js:0
+msgid "New entry"
+msgstr "Nouvelle saisie"
+
+#. module: mission_report
+#: model:product.template,name:mission_report.product_mission_days_delivered
+msgid "Mission days (delivered)"
+msgstr "Jours de mission (livrés)"

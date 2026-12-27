@@ -57,7 +57,7 @@ class AccountMove(models.Model):
         self.ensure_one()
         month = self.mission_month or fields.Date.context_today(self).replace(day=1)
         lang = get_lang(self.env, self.partner_id.lang).code
-        text = babel_format_date(month, 'MMMM yyyy' if with_year else 'MMMM', locale=lang)
+        text = babel_format_date(month, 'MMMM yyyy' if with_year else 'MMMM', locale=babel_locale_parse(lang))
         return text[:1].upper() + text[1:]
 
     def _mission_fill_month(self):
@@ -75,7 +75,14 @@ class AccountMove(models.Model):
 
     def _post(self, soft=True):
         self._mission_fill_month()
-        return super()._post(soft=soft)
+        # Posting fills the empty invoice date, which would recompute the month: the labels are already
+        # written with the month the draft showed, keep that one.
+        months = {move.id: move.mission_month for move in self}
+        posted = super()._post(soft=soft)
+        for move in posted:
+            if months.get(move.id) and move.mission_month != months[move.id]:
+                move.mission_month = months[move.id]
+        return posted
 
     # ------------------------------------------------------------------
     # Courriel d'envoi

@@ -632,13 +632,13 @@ msgstr "Un solo proyecto"
 
 #. module: expense_scan
 #: model:ir.model.fields.selection,name:expense_scan.selection__res_company__expense_scan_engine__rapidocr
-msgid "AI RapidOCR / PP-OCR (recommended)"
-msgstr "IA RapidOCR / PP-OCR (recomendado)"
+msgid "RapidOCR / PP-OCR (recommended)"
+msgstr "RapidOCR / PP-OCR (recomendado)"
 
 #. module: expense_scan
 #: model:ir.model.fields.selection,name:expense_scan.selection__res_company__expense_scan_engine__tesseract
-msgid "AI Tesseract"
-msgstr "IA Tesseract"
+msgid "Tesseract"
+msgstr "Tesseract"
 
 #. module: expense_scan
 #: model:ir.model.fields,help:expense_scan.field_hr_expense__expense_scan_policy_breach
@@ -784,17 +784,6 @@ msgstr "Importe (%s en el recibo)"
 #: code:addons/expense_scan/models/hr_expense.py:0
 msgid "Amount hard to read on the receipt: check it."
 msgstr "Importe difícil de leer en el recibo: compruébelo."
-
-#. module: expense_scan
-#: model:ir.model.fields,help:expense_scan.field_hr_expense__expense_scan_reinvoiced_amount
-msgid ""
-"Cost of a re-invoiced expense for the company; zero otherwise: without the "
-"VAT the company recovers, with the VAT it cannot. Its total at the bottom of "
-"the list is what goes to the customers."
-msgstr ""
-"Coste de un gasto refacturado para la empresa, cero en caso contrario: sin "
-"el IVA que la empresa recupera, con el IVA si no puede recuperarlo. Su total "
-"al final de la lista es lo que se factura a los clientes."
 
 #. module: expense_scan
 #. odoo-python
@@ -1791,19 +1780,6 @@ msgstr "Ampliar la vista previa"
 #: model:ir.model.fields,field_description:expense_scan.field_expense_scan_correction__expense_id
 msgid "Expense"
 msgstr "Gasto"
-
-#. module: expense_scan
-#. odoo-python
-#: code:addons/expense_scan/models/hr_expense.py:0
-msgid ""
-"Expense \"%(name)s\" carries a receipt tax of %(amount)s, but no tax with a "
-"usable rate. Select the matching tax on the expense (or on its category, for"
-" the next ones), or empty the \"Receipt tax\" field."
-msgstr ""
-"El gasto \"%(name)s\" lleva un impuesto de recibo de %(amount)s, pero ningún"
-" impuesto con un tipo utilizable. Seleccione el impuesto correspondiente en "
-"el gasto (o en su categoría, para los siguientes) o vacíe el campo "
-"\"Impuesto del recibo\"."
 
 #. module: expense_scan
 #: model:ir.model.fields,field_description:expense_scan.field_expense_scan_vat_wizard__expense_count
@@ -3755,6 +3731,8 @@ msgid "Re-invoiced amount"
 msgstr "Importe refacturado"
 
 #. module: expense_scan
+#. odoo-python
+#: code:addons/expense_scan/models/hr_expense_invoicing.py:0
 #: model:ir.model.fields,field_description:expense_scan.field_account_bank_statement_line__expense_scan_expense_ids
 #: model:ir.model.fields,field_description:expense_scan.field_account_move__expense_scan_expense_ids
 msgid "Re-invoiced expenses"
@@ -4561,6 +4539,7 @@ msgstr "Enderezado y recorte"
 
 #. module: expense_scan
 #: model_terms:ir.ui.view,arch_db:expense_scan.expense_scan_place_view_list
+#: model_terms:ir.ui.view,arch_db:expense_scan.expense_scan_place_view_form
 msgid "Street, postcode, town"
 msgstr "Calle, código postal, localidad"
 
@@ -4660,18 +4639,8 @@ msgstr "Impuesto (lectura incoherente con el tipo)"
 
 #. module: expense_scan
 #: model:ir.model.fields,help:expense_scan.field_hr_expense__scan_tax_amount
-msgid ""
-"Tax amount printed on the receipt. It prevails: the tax of the expense and of the journal entry take this value, whatever the rate shown next to it. This is what lets a receipt mixing 5.5%, 10% and 20% produce exactly its tax.\n"
-"\n"
-"Empty: the tax follows the rate, as in standard Odoo. A receipt without deductible tax (card slip, tax not readable) has no tax selected.\n"
-"\n"
-"The rate only does two things: carry the tax tags of the entry, and cap this amount. A tax higher than the rate applied to the receipt total is necessarily an error, and choosing a lower rate trims the amount accordingly."
-msgstr ""
-"Importe del impuesto impreso en el recibo. Prevalece: el impuesto del gasto y el del asiento contable toman este valor, sea cual sea el tipo indicado al lado. Esto permite que un recibo que mezcla 5,5 %, 10 % y 20 % produzca exactamente su impuesto.\n"
-"\n"
-"Vacío: el impuesto sigue el tipo, como en Odoo estándar. Un recibo sin impuesto deducible (comprobante de tarjeta, impuesto ilegible) no tiene impuesto seleccionado.\n"
-"\n"
-"El tipo solo sirve para dos cosas: llevar las etiquetas fiscales del asiento y limitar este importe. Un impuesto superior al tipo aplicado al total del recibo es necesariamente un error, y elegir un tipo más bajo reduce el importe en consecuencia."
+msgid "Tax amount printed on the receipt. It prevails: the tax of the expense and of the journal entry take this value, whatever the rate shown next to it. This is what lets a receipt mixing 5.5%, 10% and 20% produce exactly its tax.\n\nSet it to 0 on screen when there is no tax to deduct (card slip, tax not readable): the rate is removed with it.\n\nThe rate only does two things: carry the tax tags of the entry, and cap this amount. A tax higher than the rate applied to the receipt total is necessarily an error, and choosing a lower rate trims the amount accordingly."
+msgstr "Importe del impuesto impreso en el recibo. Prevalece: el impuesto del gasto y el del asiento contable toman este valor, sea cual sea el tipo indicado al lado. Esto permite que un recibo que mezcla 5,5 %, 10 % y 20 % produzca exactamente su impuesto.\n\nPóngalo a 0 en pantalla cuando no haya impuesto que deducir (resguardo de tarjeta, impuesto ilegible): el tipo se quita con él.\n\nEl tipo solo sirve para dos cosas: llevar las etiquetas fiscales del asiento y limitar este importe. Un impuesto superior al tipo aplicado al total del recibo es necesariamente un error, y elegir un tipo más bajo reduce el importe en consecuencia."
 
 #. module: expense_scan
 #. odoo-python
@@ -5125,15 +5094,8 @@ msgstr ""
 #. module: expense_scan
 #. odoo-python
 #: code:addons/expense_scan/models/hr_expense.py:0
-msgid ""
-"The receipt tax (%(amount)s) cannot yet be carried on an expense paid by the"
-" company. Set the expense back to \"Employee (to reimburse)\", or empty the "
-"\"Receipt tax\" field to let Odoo compute it from the rate."
-msgstr ""
-"El impuesto del recibo (%(amount)s) aún no puede trasladarse a un gasto "
-"pagado por la empresa. Vuelva a poner el gasto en \"Empleado (a "
-"reembolsar)\", o vacíe el campo \"Impuesto del recibo\" para que Odoo lo "
-"calcule a partir del tipo."
+msgid "The receipt tax (%(amount)s) cannot yet be carried on an expense paid by the company. Set the expense back to \"Employee (to reimburse)\", or empty the \"Receipt tax\" field if there is no tax to deduct."
+msgstr "El impuesto del recibo (%(amount)s) todavía no puede trasladarse a un gasto pagado por la empresa. Vuelva a poner el gasto en \"Empleado (a reembolsar)\", o vacíe el campo \"Impuesto del recibo\" si no hay impuesto que deducir."
 
 #. module: expense_scan
 #. odoo-python
@@ -6430,21 +6392,377 @@ msgid "Shown under the project when an employee answered \"Yes\" to the re-invoi
 msgstr "Se muestra bajo el proyecto cuando un empleado respondió \"Sí\" a la refacturación y no tiene ningún proyecto entre los que elegir."
 
 #. module: expense_scan
+#: model_terms:ir.ui.view,arch_db:expense_scan.hr_expense_view_form_scan
 msgid "Estimated distance: no route service answered. Check the kilometres before approving."
 msgstr "Distancia estimada: ningún servicio de rutas respondió. Compruebe los kilómetros antes de aprobar."
 
 #. module: expense_scan
+#: model_terms:ir.ui.view,arch_db:expense_scan.hr_expense_view_form_scan
 msgid "Fastest route used: the shortest route was not available. Check the kilometres before approving."
 msgstr "Ruta más rápida utilizada: la ruta más corta no estaba disponible. Compruebe los kilómetros antes de aprobar."
 
 #. module: expense_scan
+#: model:ir.model.fields,field_description:expense_scan.field_hr_expense__expense_scan_route_fallback
 msgid "Fastest route instead of shortest"
 msgstr "Ruta más rápida en lugar de la más corta"
 
 #. module: expense_scan
+#: model:ir.model.fields,field_description:expense_scan.field_hr_expense__expense_scan_route_to_check
 msgid "Route to check"
 msgstr "Ruta por comprobar"
 
 #. module: expense_scan
+#. odoo-python
+#: code:addons/expense_scan/models/expense_sheet.py:0
 msgid "%(count)s expense(s), %(employees)s employee(s), %(amount)s re-invoiced"
 msgstr "%(count)s gasto(s), %(employees)s empleado(s), %(amount)s refacturado(s)"
+
+#. module: expense_scan
+#: model:ir.model.fields,field_description:expense_scan.field_hr_expense__expense_scan_invoiced_amount
+msgid "Amount invoiced"
+msgstr "Importe facturado"
+
+#. module: expense_scan
+#: model:ir.model.fields.selection,name:expense_scan.selection__res_company__expense_scan_reinvoice_base__paid
+msgid "Amount paid, VAT included"
+msgstr "Importe pagado, IVA incluido"
+
+#. module: expense_scan
+#: model:ir.model.fields,help:expense_scan.field_hr_expense__expense_scan_invoiced_amount
+msgid "Amount re-invoiced of the expense when an invoice reserved it, in the company currency. It stays as long as the invoice carries the expense."
+msgstr "Importe refacturado del gasto cuando una factura lo reservó, en la moneda de la empresa. Se mantiene mientras la factura lleve el gasto."
+
+#. module: expense_scan
+#: model_terms:ir.ui.view,arch_db:expense_scan.report_expense_sheet
+msgid "Re-invoiced"
+msgstr "Refacturado"
+
+#. module: expense_scan
+#. odoo-python
+#: code:addons/expense_scan/models/expense_sheet.py:0
+msgid "Re-invoiced as paid, VAT included"
+msgstr "Refacturado al importe pagado, IVA incluido"
+
+#. module: expense_scan
+#: model:ir.model.fields,field_description:expense_scan.field_res_company__expense_scan_reinvoice_base
+#: model:ir.model.fields,field_description:expense_scan.field_res_config_settings__expense_scan_reinvoice_base
+msgid "Re-invoicing base"
+msgstr "Base de refacturación"
+
+#. module: expense_scan
+#: model:ir.model.fields,help:expense_scan.field_hr_expense__expense_scan_reinvoiced_amount
+msgid "What a re-invoiced expense charges the customer, before the VAT of the invoice; zero otherwise. The amount paid, VAT included, or the amount less the VAT the company recovers, after the setting of the company. Once on an invoice, the amount invoiced. Its total at the bottom of the list is what goes to the customers."
+msgstr "Lo que un gasto refacturado cobra al cliente, antes del IVA de la factura; cero en caso contrario. El importe pagado, IVA incluido, o el importe menos el IVA que recupera la empresa, según el ajuste de la empresa. En una factura, el importe facturado. Su total al pie de la lista es lo que va a los clientes."
+
+#. module: expense_scan
+#: model:ir.model.fields,help:expense_scan.field_res_company__expense_scan_reinvoice_base
+#: model:ir.model.fields,help:expense_scan.field_res_config_settings__expense_scan_reinvoice_base
+msgid "What the customer is charged for a re-invoiced expense, before the VAT of the customer invoice. Amount paid: the whole amount of the receipt, VAT included. Without the VAT the company recovers: the amount less the VAT it deducts (the VAT it cannot recover stays charged). An expense already on an invoice keeps the amount it was invoiced at."
+msgstr "Lo que se cobra al cliente por un gasto refacturado, antes del IVA de la factura del cliente. Importe pagado: todo el importe del ticket, IVA incluido. Sin el IVA que recupera la empresa: el importe menos el IVA que deduce (el IVA que no puede recuperar se sigue cobrando). Un gasto ya incluido en una factura conserva el importe por el que se facturó."
+
+#. module: expense_scan
+#: model_terms:ir.ui.view,arch_db:expense_scan.res_config_settings_view_form_scan
+msgid "What the customer is charged for an expense, before the VAT of the invoice."
+msgstr "Lo que se cobra al cliente por un gasto, antes del IVA de la factura."
+
+#. module: expense_scan
+#: model:ir.model.fields.selection,name:expense_scan.selection__res_company__expense_scan_reinvoice_base__cost
+msgid "Without the VAT the company recovers"
+msgstr "Sin el IVA que recupera la empresa"
+
+#. module: expense_scan
+#. odoo-python
+#: code:addons/expense_scan/models/currency_rates.py:0
+msgid "Amount converted again at the European Central Bank rate of %(date)s: %(before)s became %(after)s."
+msgstr "Importe convertido de nuevo al tipo de cambio del Banco Central Europeo del %(date)s: %(before)s ha pasado a %(after)s."
+
+#. module: expense_scan
+#. odoo-python
+#: code:addons/expense_scan/models/hr_expense_route.py:0
+msgid "Only a draft expense is measured again."
+msgstr "Solo se vuelve a medir un gasto en borrador."
+
+#. module: expense_scan
+#: model_terms:ir.ui.view,arch_db:expense_scan.hr_expense_view_form_scan
+msgid "Measure again"
+msgstr "Medir de nuevo"
+
+#. module: expense_scan
+#. odoo-python
+#: code:addons/expense_scan/models/expense_scan_place.py:0
+msgid ""
+"\"%s\" was not found on the map: write its address more fully (street, town)"
+" under Expenses, Configuration, Places."
+msgstr ""
+"No se ha encontrado «%s» en el mapa: complete su dirección (calle, "
+"localidad) en Gastos, Configuración, Lugares."
+
+#. module: expense_scan
+#. odoo-python
+#: code:addons/expense_scan/models/expense_scan_place.py:0
+msgid ""
+"\"%s\" was not found on the map: write the address of the contact more fully"
+" (street, town)."
+msgstr ""
+"No se ha encontrado «%s» en el mapa: complete la dirección del contacto "
+"(calle, localidad)."
+
+#. module: expense_scan
+#. odoo-python
+#: code:addons/expense_scan/models/expense_scan_place.py:0
+msgid ""
+"\"%s\" was not found on the map: write the private address more fully "
+"(street, town) in your profile, or ask HR to do it."
+msgstr ""
+"No se ha encontrado «%s» en el mapa: complete la dirección privada (calle, "
+"localidad) en su perfil o pídalo a Recursos Humanos."
+
+#. module: expense_scan
+#: model:ir.model.fields,help:expense_scan.field_hr_expense__expense_scan_scale_priced
+msgid "A mileage scale gives the price per kilometre: it is not typed."
+msgstr ""
+"Un baremo de kilometraje fija el precio por kilómetro: no se introduce."
+
+#. module: expense_scan
+#: model_terms:ir.ui.view,arch_db:expense_scan.hr_expense_view_form_scan
+msgid "Add the receipt"
+msgstr "Añadir el recibo"
+
+#. module: expense_scan
+#: model:ir.model.fields,field_description:expense_scan.field_hr_expense__expense_scan_amount_warning
+msgid "Amounts to check"
+msgstr "Importes por comprobar"
+
+#. module: expense_scan
+#. odoo-python
+#: code:addons/expense_scan/models/hr_expense_ergo.py:0
+msgid ""
+"Before tax (%(net)s) plus tax (%(tax)s) makes %(sum)s, the total is "
+"%(total)s: a gap of %(gap)s. Check the amounts on the receipt."
+msgstr ""
+"La base (%(net)s) más el impuesto (%(tax)s) da %(sum)s, el total es "
+"%(total)s: diferencia de %(gap)s. Compruebe los importes del recibo."
+
+#. module: expense_scan
+#. odoo-python
+#: code:addons/expense_scan/models/hr_expense_ergo.py:0
+msgid "Apply the customer of the mission: %s"
+msgstr "Aplicar el cliente de la misión: %s"
+
+#. module: expense_scan
+#: model:ir.model.fields,help:expense_scan.field_hr_expense__expense_scan_mission_label
+msgid ""
+"Customer of the mission at the date of the expense, offered when none is "
+"set."
+msgstr ""
+"Cliente de la misión en la fecha del gasto, propuesto cuando no hay ninguno."
+
+#. module: expense_scan
+#: model_terms:ir.ui.view,arch_db:expense_scan.hr_expense_view_form_scan
+msgid "Distance"
+msgstr "Distancia"
+
+#. module: expense_scan
+#. odoo-python
+#: code:addons/expense_scan/models/hr_expense_ergo.py:0
+msgid "Expenses submitted: %s."
+msgstr "Gastos enviados: %s."
+
+#. module: expense_scan
+#. odoo-python
+#: code:addons/expense_scan/models/hr_expense_ergo.py:0
+msgid "Left in draft: %(count)s. %(details)s"
+msgstr "Quedan en borrador: %(count)s. %(details)s"
+
+#. module: expense_scan
+#: model:ir.model.fields,field_description:expense_scan.field_hr_expense__expense_scan_mission_label
+msgid "Mission of the day"
+msgstr "Misión del día"
+
+#. module: expense_scan
+#. odoo-python
+#: code:addons/expense_scan/models/hr_expense_ergo.py:0
+msgid "No draft expense to submit."
+msgstr "No hay gastos en borrador que enviar."
+
+#. module: expense_scan
+#. odoo-python
+#: code:addons/expense_scan/models/hr_expense_ergo.py:0
+msgid "No mission customer can be applied to this expense."
+msgstr "No se puede aplicar ningún cliente de misión a este gasto."
+
+#. module: expense_scan
+#: model:ir.model.fields,field_description:expense_scan.field_hr_expense__expense_scan_scale_priced
+msgid "Priced by a scale"
+msgstr "Según baremo"
+
+#. module: expense_scan
+#: model_terms:ir.ui.view,arch_db:expense_scan.hr_expense_view_kanban_submit_drafts
+msgid "Submit my drafts"
+msgstr "Enviar mis borradores"
+
+#. module: expense_scan
+#: model:ir.model.fields,help:expense_scan.field_hr_expense__expense_scan_amount_warning
+msgid ""
+"The amount before tax and the tax printed on the receipt do not add up to "
+"the total."
+msgstr ""
+"La base imponible y el impuesto impresos en el recibo no suman el total."
+
+#. module: expense_scan
+#. odoo-javascript
+#: code:addons/expense_scan/static/src/js/original_photo_field.js:0
+msgid "View the receipt"
+msgstr "Ver el justificante"
+
+#. module: expense_scan
+#. odoo-python
+#: code:addons/expense_scan/models/hr_expense_ergo.py:0
+msgid "amounts that do not add up"
+msgstr "importes que no cuadran"
+
+#. module: expense_scan
+#. odoo-python
+#: code:addons/expense_scan/models/hr_expense_ergo.py:0
+msgid "date to confirm"
+msgstr "fecha por confirmar"
+
+#. module: expense_scan
+#. odoo-python
+#: code:addons/expense_scan/models/hr_expense_ergo.py:0
+msgid "no amount"
+msgstr "sin importe"
+
+#. module: expense_scan
+#. odoo-python
+#: code:addons/expense_scan/models/hr_expense_ergo.py:0
+msgid "no category"
+msgstr "sin categoría"
+
+#. module: expense_scan
+#. odoo-python
+#: code:addons/expense_scan/models/hr_expense_ergo.py:0
+msgid "number of nights missing"
+msgstr "falta el número de noches"
+
+#. module: expense_scan
+#. odoo-python
+#: code:addons/expense_scan/models/hr_expense_ergo.py:0
+msgid "points to check"
+msgstr "puntos por comprobar"
+
+#. module: expense_scan
+#. odoo-python
+#: code:addons/expense_scan/models/hr_expense_ergo.py:0
+msgid "project missing"
+msgstr "falta el proyecto"
+
+#. module: expense_scan
+#. odoo-python
+#: code:addons/expense_scan/models/hr_expense_ergo.py:0
+msgid "reason of the distance missing"
+msgstr "falta el motivo de la distancia"
+
+#. module: expense_scan
+#. odoo-python
+#: code:addons/expense_scan/models/hr_expense_ergo.py:0
+msgid "receipt being read"
+msgstr "recibo en lectura"
+
+#. module: expense_scan
+#. odoo-python
+#: code:addons/expense_scan/models/hr_expense_ergo.py:0
+msgid "tax rate missing"
+msgstr "falta el tipo de impuesto"
+
+#. module: expense_scan
+#: model:ir.model.fields,field_description:expense_scan.field_hr_expense__expense_scan_credited_invoice_id
+msgid "Credited invoice"
+msgstr "Factura abonada"
+
+#. module: expense_scan
+#: model:ir.model.fields,field_description:expense_scan.field_hr_expense__expense_scan_credited_amount
+msgid "Credited amount"
+msgstr "Importe abonado"
+
+#. module: expense_scan
+#: model:ir.model.fields,help:expense_scan.field_hr_expense__expense_scan_credited_invoice_id
+msgid "Invoice whose credit note gave this expense back. Should the credit note be cancelled or go back to draft, the expense is on that invoice again."
+msgstr "Factura cuyo abono liberó este gasto. Si el abono se cancela o vuelve a borrador, el gasto figura de nuevo en esa factura."
+
+#. module: expense_scan
+#: model:ir.model.fields,help:expense_scan.field_hr_expense__expense_scan_credited_amount
+msgid "Amount re-invoiced of the expense on the credited invoice."
+msgstr "Importe refacturado del gasto en la factura abonada."
+
+#. module: expense_scan
+#. odoo-python
+#: code:addons/expense_scan/models/account_move.py:0
+msgid "The expenses this credit note gave back are now on %(invoices)s: the customer would be charged twice. Cancel that invoice first."
+msgstr "Los gastos que liberó este abono están ahora en %(invoices)s: se cobraría dos veces al cliente. Cancele primero esa factura."
+
+#. module: expense_scan
+#. odoo-python
+#: code:addons/expense_scan/models/hr_expense.py:0
+msgid "The images of a receipt are files of its expense."
+msgstr "Las imágenes de un justificante son archivos de su gasto."
+
+#. module: expense_scan
+#. odoo-python
+#: code:addons/expense_scan/models/hr_expense_route.py:0
+msgid "Route not measured"
+msgstr "Recorrido no medido"
+
+#. module: expense_scan
+#. odoo-python
+#: code:addons/expense_scan/models/hr_expense_spread.py:0
+msgid "A distance cannot be spread over days: its quantity is a distance, not a number of days."
+msgstr "Un trayecto no se puede repartir en días: su cantidad es una distancia, no un número de días."
+
+#. module: expense_scan
+#: model_terms:ir.ui.view,arch_db:expense_scan.expense_mileage_vehicle_view_list
+msgid "to (0: no limit)"
+msgstr "hasta (0: sin límite)"
+
+#. module: expense_scan
+#: model:ir.model.fields,field_description:expense_scan.field_hr_expense__expense_scan_auto_tax
+msgid "Tax filled from the rate"
+msgstr "Impuesto rellenado a partir del tipo"
+
+#. module: expense_scan
+#. odoo-python
+#: code:addons/expense_scan/models/hr_expense_spread.py:0
+msgid "Only %(found)s free mission day(s) found from %(date)s for %(count)s: only the days of the employee's missions count. Lower the quantity or move the date."
+msgstr "Solo se han encontrado %(found)s día(s) de misión libre(s) a partir del %(date)s para %(count)s: solo cuentan los días de las misiones del empleado. Reduzca la cantidad o cambie la fecha."
+
+#. module: expense_scan
+#: model:ir.model.fields,field_description:expense_scan.field_hr_expense__expense_scan_tax_emptied
+msgid "Tax emptied by the screen"
+msgstr "Impuesto vaciado por la pantalla"
+
+#. module: expense_scan
+#: model_terms:ir.ui.view,arch_db:expense_scan.hr_expense_view_form_scan
+msgid "On the receipt:"
+msgstr "En el justificante:"
+
+#. module: expense_scan
+#. odoo-python
+#: code:addons/expense_scan/models/hr_expense.py:0
+msgid "Expense \"%(name)s\": the receipt tax of %(amount)s can only be posted with exactly one percentage tax. Keep that tax only, or empty the \"Receipt tax\" field and choose the taxes again to post the tax of their rates."
+msgstr "Gasto «%(name)s»: el impuesto del ticket de %(amount)s solo puede contabilizarse con exactamente un impuesto porcentual. Deje solo ese impuesto, o vacíe el campo «Impuesto del ticket» y elija de nuevo los impuestos para contabilizar el impuesto de sus tipos."
+
+#. module: expense_scan
+#. odoo-python
+#: code:addons/expense_scan/models/hr_expense.py:0
+msgid "Expense \"%s\": a tax of a fixed amount cannot be posted on a foreign currency or on a quantity, the entry would not carry the tax shown. Choose a percentage tax."
+msgstr "Gasto «%s»: un impuesto de importe fijo no puede contabilizarse en moneda extranjera ni sobre una cantidad, el asiento no llevaría el impuesto mostrado. Elija un impuesto porcentual."
+
+#. module: expense_scan
+#: model:ir.model.fields,field_description:expense_scan.field_hr_expense__expense_scan_tax_unusable
+msgid "Receipt tax that cannot be posted"
+msgstr "Impuesto del ticket no contabilizable"
+
+#. module: expense_scan
+#: model_terms:ir.ui.view,arch_db:expense_scan.hr_expense_view_form_scan
+msgid "The receipt tax can only be posted with exactly one percentage tax."
+msgstr "El impuesto del ticket solo puede contabilizarse con exactamente un impuesto porcentual."

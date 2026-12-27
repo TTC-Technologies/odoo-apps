@@ -26,7 +26,7 @@ from markupsafe import Markup, escape
 from odoo import Command, _, api, fields, models
 from odoo.exceptions import UserError, ValidationError
 from odoo.tools import float_compare, is_html_empty
-from odoo.tools.misc import format_amount
+from odoo.tools.misc import babel_locale_parse, format_amount, get_lang
 
 from .activity_report import INTERNAL, INTERNAL_KEY
 from .billing_unit import BILLING_UNITS
@@ -410,15 +410,19 @@ class SaleOrderLine(models.Model):
         return dated.filtered(lambda l: distance(l) == nearest)
 
     def _mission_prorata(self, total):
-        """[(ligne, part)] : ``total`` réparti au prorata des quantités commandées, le reste sur la dernière."""
+        """[(ligne, part)] : ``total`` réparti au prorata des quantités commandées.
+
+        Les arrondis au centième portent sur le cumul : chaque part reste à un centième de sa
+        valeur exacte et la somme fait le total (la dernière ne reçoit pas les arrondis des autres).
+        """
         lines = self.sorted(lambda l: (l.sequence, l.id))
         quantity = sum(lines.mapped('product_uom_qty'))
-        shares, given = [], 0.0
-        for line in lines[:-1]:
-            share = round(total * (line.product_uom_qty / quantity if quantity else 1.0 / len(lines)), 2)
-            shares.append((line, share))
-            given += share
-        shares.append((lines[-1], round(total - given, 2)))
+        shares, given, weight = [], 0.0, 0.0
+        for index, line in enumerate(lines):
+            weight += line.product_uom_qty / quantity if quantity else 1.0 / len(lines)
+            upto = round(total if index == len(lines) - 1 else total * weight, 2)
+            shares.append((line, round(upto - given, 2)))
+            given = upto
         return shares
 
 
@@ -571,7 +575,9 @@ class MissionVoletWizard(models.TransientModel):
         }
 
     @api.depends('employee_ids', 'date_start', 'date_end', 'order_id', 'mission_billing_unit')
+    @api.depends_context('lang')
     def _compute_plan(self):
+        lang = babel_locale_parse(get_lang(self.env).code)
         for wizard in self:
             months = wizard._months()
             total = sum(days for _month, days in months)
@@ -581,7 +587,7 @@ class MissionVoletWizard(models.TransientModel):
             currency = wizard.order_id.currency_id
             rows = Markup().join(
                 Markup("<tr><td>%s</td><td class='text-end'>%s</td><td class='text-end'>%s</td></tr>") % (
-                    babel_format_date(month, 'LLLL yyyy', locale='fr_FR'), number(days),
+                    babel_format_date(month, 'LLLL yyyy', locale=lang), number(days),
                     format_amount(wizard.env, days * rate, currency))
                 for month, days in months)
             wizard.plan = Markup(

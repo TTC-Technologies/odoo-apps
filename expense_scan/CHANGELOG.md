@@ -1,5 +1,139 @@
 # Changelog
 
+## 19.0.3.12.6 — 2026-12-27
+
+- Receipt reading: a line of totals that adds up (before tax, tax, total) now gives the VAT, rather than one
+  row of the VAT table read alone, and the total when the amount before tax had been taken for it.
+- Store page and settings: the reading is described as local OCR without generative AI.
+
+## 19.0.3.12.5 — 2026-12-25
+
+- A receipt tax typed without a rate no longer blocks saving: the warning stays and posting is refused.
+- A receipt tax is posted as shown, or the posting is refused: it needs exactly one percentage tax. With two
+  taxes, the screen showed the receipt tax while the entry carried another amount; the form now warns. Expenses
+  with two taxes and no receipt tax are posted as before. Posted entries are not changed.
+- Paid by the company in another currency: the tax of the entry could be a cent away from the one shown.
+- A tax of a fixed amount is refused on a foreign currency or, paid by the employee, on a quantity: the entry
+  did not carry the tax shown.
+
+## 19.0.3.12.4 — 2026-12-24
+
+- Expense without a receipt tax of its own (entered by an employee who has no tax field, by code or import, or
+  with several taxes): the form shows the tax that will be posted beside the field, not only 0.00. No amount changes.
+- Expense paid by the employee whose receipt tax is the one of the rate: the base of the entry is no longer split
+  into a line and a cents "without tax" line. With the tax rounded per tax, a split is kept where needed so that
+  the tax of each receipt is unchanged. Posted entries are not changed.
+- A sheet over several months is named with its first and last months; a person with one employee record per
+  company is named once in the file name.
+- Only a 0 typed by the user removes the rate: several taxes or a rate of 0 % are no longer emptied by the screen.
+- On a phone, the actions on a selection ("Expense Sheet" among them) are offered in the cards view too.
+- Expense in a foreign currency: the receipt tax was divided by the exchange rate instead of multiplied, and the
+  tax of the rate replaced it when the expense was created from a form or its amount in company currency typed. Tax
+  and amount before tax in company currency are now the receipt tax at the rate of the expense. An expense already
+  saved is corrected when posted or when its receipt tax or amounts change; posted entries are not changed.
+- A receipt tax set to 0 on screen removes the tax rate: the tax of the rate is no longer posted instead.
+- On a phone, "Expense Sheet" is back in the menu of the selected expenses.
+- Expense report: the "Missions" filter is no longer prefilled when it would leave out selected expenses without
+  a mission.
+- Expense line added to an order with a category other than the general one: it is named "Re-invoiced expenses".
+- Columns whose header was cut are wider.
+- Receipt tax: its origin is now recorded. A tax filled from the rate follows quantity, total, rate and category,
+  on screen and by code; a tax typed, imported or read on a receipt is kept while the rate allows it, else brought
+  down to the maximum of the rate.
+- Flat-rate category with VAT: the "Receipt tax" filled from the rate follows the quantity (it stayed the tax of one
+  unit, and that amount was posted). The same when the rate of a saved expense is changed. A tax typed or read on a receipt is kept. Expense read only without a receipt
+  tax: the tax of the rate is shown instead of 0.00.
+- Expense line added to an order: the general expense category, else a product with a sales tax, no longer the
+  first category created.
+- "Spread over days": the message says when only mission days count.
+- At 1440 px: employee and description of the list of expenses have their room (the badge "Date to enter" is an
+  optional column, the date is coloured instead); the column "Words" of the rules no longer cuts words.
+- "Spread over days" is no longer offered, and is refused, on a mileage expense.
+- The year of a mileage scale is no longer summed, and the year of the distance already driven is shown only with a distance.
+- Lists of expenses: the badge "Date to enter" no longer sits under a column titled "Date of the receipt".
+- At 1440 px, the list of expenses shows its status again (activities are an optional column) and the table of
+  expense rules no longer cuts its headers and names.
+- Settings: the help links are one under the other. Vehicle categories: the column of the upper limit says that 0 means no limit, and both headers of the range are whole.
+- An expense re-invoiced through its project, or already on a customer invoice, no longer adds an order
+  line of Odoo when it is posted, even with a "Customer to Reinvoice" left on it: it cannot be billed twice.
+- Uninstalling gives the Expenses application its place back on the home screen.
+- A VAT line read without a space between the label and the rate ("TVA20%") is recognised.
+- Expense form: the buttons follow the reading of the receipt and fit trips; clearer place names and file
+  label.
+
+## 19.0.3.12.1 — 2026-12-23
+
+- Re-invoicing by Odoo ("Customer to reinvoice"): an expense whose receipt tax splits the accounting entry was
+  put on two lines of the sales order, and charged twice at the sales price. It is now on one. Lines made
+  before this version are kept as they are: check the orders. At cost, a company that re-invoices
+  expenses on the amount paid now charges it there too, VAT included. A part without tax that is negative in the entry is taken off the cost.
+- A credit note set back to draft or cancelled after being posted: the expenses of the invoice are on it
+  again. It is refused while another invoice carries them. No migration; credit notes posted before this
+  version are not tracked.
+- Access rights: faults are corrected. No migration.
+- An expense with unusual receipt images written before this version is still changed and posted.
+
+## 19.0.3.12.0 — 2026-12-22
+
+Ergonomics, mostly on a phone. No amount, price, quantity or synchronisation changes, and no migration.
+
+- Mileage: the two places are typed on a phone as on a computer, and "Create" adds the one typed; a place created
+  from the list asks for a name and an address only. The quantity is labelled "Distance", the distances are written
+  with the decimal separator of the language, and a price given by a scale is read-only. A place not found on the map
+  says where to correct its address. "Same route" is no longer offered on someone else's expense. Two route warnings
+  were left in English: they are translated.
+- Receipt: a warning, which blocks nothing, when the amount before tax plus the tax printed differ from the total
+  (receipts scanned from now on). "Add the receipt" at the top of an expense without receipt. A tap on "Original
+  photo" shows the image. The engine, duration and raw text of the scan are shown in developer mode only.
+- Cards of "My Expenses": "Submit my drafts" submits the complete ones and says which stay, and why.
+- Customer of the mission of the day: offered at the top of the expense, applied only when tapped.
+- A description written in English by Odoo (import, API) is recognised as automatic on a database where English is
+  not installed: the route or the scan renames the expense again. Terms left without a reference in the catalogues
+  are translated.
+- Lists: no more made-up amounts behind an empty list. In "My Expenses", the columns employee, date of the receipt,
+  paid by, project and activities are hidden by default, so that the total and the status fit on a tablet.
+
+## 19.0.3.11.1 — 2026-12-22
+
+- Tests only: the test of the history message of a converted expense no longer depends on the language of the
+  database. No change to the module.
+
+## 19.0.3.11.0 — 2026-12-22
+
+- Exchange rates: a submitted or approved expense converted again at the rate of its day says so in its history,
+  with the amount before and after. The whole ECB history is no longer downloaded every night for a currency the
+  ECB never published.
+- Mileage: the 20 % increase of the French electric two-wheelers keeps its decimals (scales created from now on;
+  existing scales are not rewritten). A country with no electric scale (United Kingdom) pays an electric vehicle
+  by the general scale (for a vehicle already on an employee record, enter its fuel again). A category entered by
+  hand under the name of a two-wheeler scale no longer breaks the update.
+- Route: an estimated distance, or one measured by the fastest route instead of the shortest, can be measured
+  again from a draft expense.
+- Scan: the "Duplicate?" point goes when the other expense is deleted or refused. A spreadsheet attached to an
+  expense entered by hand is no longer reported as a failed scan. A missing library or system package is told to
+  the managers, not to the employee.
+
+## 19.0.3.10.1 — 2026-12-19
+
+- Update from an older version: the migrations of 3.9.7 and 3.10.0 no longer fail with a missing sales order model when this module is updated alone (the trips are left as they are, as they do not change).
+
+## 19.0.3.10.0 — 2026-12-19
+
+- Re-invoicing: an expense is now charged to the customer for the amount paid, VAT included, whatever VAT the company
+  recovers; the customer invoice adds its own VAT as before. A company setting, *Re-invoicing base*, keeps the former
+  rule (the amount without the VAT the company recovers) for those who want it. Mileage at the price of the order is
+  unchanged.
+- An expense on an invoice keeps the amount it was invoiced at (new field *Amount invoiced*): changing the setting
+  does not bill it again. A draft whose expense line was matched by hand keeps its figure when posted, and covers its
+  expenses at the amount of the day when it has room for it. Deleting a draft invoice frees its expenses as cancelling it does.
+- Client expense sheet: the first column is what the line bills ("Re-invoiced"); on the amount paid, no VAT is taken off.
+- Update: the amounts of the expenses not yet on an invoice are recomputed; those on an invoice, draft or posted, are
+  left as they are, and the change they would have had is written to the log.
+
+## 19.0.3.9.7 — 2026-12-18
+
+- Re-invoicing: ticking "Flat rate without VAT" on a category now also changes the amount re-invoiced of the expenses already entered in it (it stayed at the amount without VAT). The stored amounts are recomputed when the module is updated.
+
 ## 19.0.3.9.6 — 2026-12-18
 
 - Tests only: neutral names in the test data. No change to the module code.

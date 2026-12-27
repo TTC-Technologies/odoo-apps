@@ -31,6 +31,10 @@ SUPPORTED_IMAGE_PREFIX = 'image/'
 PDF_MIMETYPE = 'application/pdf'
 
 
+class ExpenseScanSetupError(UserError):
+    """The server lacks a library or a system package: said to the administrators, not to the employee."""
+
+
 def _expense_scan_is_damaged_image(error):
     """An image file that no decoder can open (truncated, renamed, not an image)."""
     return type(error).__name__ == 'UnidentifiedImageError' or (
@@ -186,6 +190,16 @@ class HrExpense(models.Model):
     expense_scan_mixed_rates = fields.Boolean(
         string="Several tax rates", readonly=True, copy=False,
         help="The receipt prints several tax rates: none of them holds for the whole expense.")
+    #: Where the receipt tax comes from: the amount the rate last filled. While "scan_tax_amount" is
+    #: equal to it, it follows the total and the rate; any other figure (typed, imported, or read on a
+    #: receipt, which empties this field) is the expense's own and is kept while the rate allows it.
+    expense_scan_auto_tax = fields.Monetary(
+        currency_field='currency_id', copy=False, string="Tax filled from the rate")
+    #: Set on screen when our own code empties the receipt tax: the 0 is then not the user's.
+    expense_scan_tax_unusable = fields.Boolean(
+        string="Receipt tax that cannot be posted", compute='_compute_expense_scan_tax_unusable',
+        compute_sudo=True)
+    expense_scan_tax_emptied = fields.Boolean(store=False, copy=False, string="Tax emptied by the screen")
     scan_tax_amount = fields.Monetary(
         string="Receipt tax",
         currency_field='currency_id',
@@ -194,9 +208,8 @@ class HrExpense(models.Model):
              "expense and of the journal entry take this value, whatever the "
              "rate shown next to it. This is what lets a receipt mixing 5.5%, "
              "10% and 20% produce exactly its tax.\n\n"
-             "Empty: the tax follows the rate, as in standard Odoo. A receipt "
-             "without deductible tax (card slip, tax not readable) has no tax "
-             "selected.\n\n"
+             "Set it to 0 on screen when there is no tax to deduct (card slip, "
+             "tax not readable): the rate is removed with it.\n\n"
              "The rate only does two things: carry the tax tags of the entry, "
              "and cap this amount. A tax higher than the rate applied to the "
              "receipt total is necessarily an error, and choosing a lower "
@@ -335,7 +348,22 @@ class HrExpense(models.Model):
         return (not self.is_editable or self.state in ('posted', 'in_payment', 'paid')
                 or self.sudo().account_move_id.state == 'posted')
 
+    def _expense_scan_flagged_duplicates(self):
+        """The expenses of the same employees still marked "Duplicate?": the other one may be what changed."""
+        return self.sudo().search([('employee_id', 'in', self.sudo().employee_id.ids),
+                                   ('expense_scan_todo_codes', 'like', 'duplicate')])
+
+    def _expense_scan_check_duplicates_again(self, others):
+        self.env.add_to_compute(self._fields['expense_scan_todo_pending'], others)
+
+    def unlink(self):
+        others = self._expense_scan_flagged_duplicates() - self
+        result = super().unlink()
+        self._expense_scan_check_duplicates_again(others.exists())
+        return result
+
     def write(self, vals):
+        self._expense_scan_check_files(vals)
         if not self.env.su and self.EXPENSE_SCAN_LOCKED_FIELDS & set(vals):
             # The rights first: a refusal of access says nothing of an expense the user may not see.
             self.check_access('write')
@@ -348,7 +376,25 @@ class HrExpense(models.Model):
         if 'date' in vals and 'expense_scan_date_state' not in vals:
             self.filtered(lambda e: e.expense_scan_date_state == 'missing').write(
                 {'expense_scan_date_state': 'confirmed'})
-        return super().write(vals)
+        # Changed by code (import, "Spread over days"): a tax filled from the rate keeps following
+        # it. A receipt tax of its own is not touched.
+        followers = self.browse()
+        if not {'scan_tax_amount', 'expense_scan_auto_tax'} & set(vals) \
+                and {'quantity', 'price_unit', 'total_amount_currency', 'currency_id',
+                     'product_id', 'tax_ids'} & set(vals):
+            followers = self.filtered(lambda e: e._expense_scan_tax_was_filled())
+        if followers:
+            # Emptied before the change: the ceiling check would refuse a lowered total.
+            super(HrExpense, followers).write({'scan_tax_amount': 0.0})
+        result = super().write(vals)
+        for expense in followers:
+            amount = expense._expense_scan_rate_tax()
+            if amount:
+                super(HrExpense, expense).write(
+                    {'scan_tax_amount': amount, 'expense_scan_auto_tax': amount})
+        if {'approval_state', 'date', 'total_amount_currency', 'currency_id', 'employee_id'} & set(vals):
+            self._expense_scan_check_duplicates_again(self._expense_scan_flagged_duplicates())
+        return result
 
     def action_expense_scan_confirm_date(self):
         """The day of the expense is the right one, though the receipt does not print it."""
@@ -440,17 +486,44 @@ class HrExpense(models.Model):
                 expense.untaxed_amount_currency = (
                     expense.total_amount_currency - expense.scan_tax_amount)
 
-    @api.depends('total_amount', 'currency_rate', 'tax_ids', 'is_multiple_currency',
-                 'scan_tax_amount')
+    @api.depends('total_amount', 'total_amount_currency', 'currency_rate', 'tax_ids',
+                 'is_multiple_currency', 'scan_tax_amount')
     def _compute_tax_amount(self):
         super()._compute_tax_amount()
+        self._expense_scan_apply_company_tax()
+
+    def _inverse_total_amount(self):
+        """Odoo sets the tax of the rate here: at the creation from a form (the total in company currency
+        is sent with it) and when that total is typed (rate changed by hand). The receipt tax prevails."""
+        super()._inverse_total_amount()
+        self._expense_scan_apply_company_tax()
+
+    def _expense_scan_company_tax(self):
+        """The receipt tax in the company currency, at the rate of the expense itself.
+
+        The two totals give that rate (company currency per unit of the receipt's): ``currency_rate``
+        is computed from them and may not be up to date yet.
+        """
+        self.ensure_one()
+        if not self.is_multiple_currency:
+            return self.scan_tax_amount
+        return self.company_currency_id.round(
+            self.scan_tax_amount * self.total_amount / self.total_amount_currency)
+
+    def _expense_scan_apply_company_tax(self):
         for expense in self:
-            if not (expense.scan_tax_amount and expense.tax_ids):
-                continue
-            rate = expense.currency_rate or 1.0
-            company_tax = expense.company_currency_id.round(expense.scan_tax_amount / rate)
-            expense.tax_amount = company_tax
-            expense.untaxed_amount = expense.total_amount - company_tax
+            if expense.scan_tax_amount and expense.tax_ids and expense.total_amount_currency:
+                company_tax = expense._expense_scan_company_tax()
+                expense.tax_amount = company_tax
+                expense.untaxed_amount = expense.total_amount - company_tax
+
+    def _expense_scan_refresh_company_tax(self):
+        """Before posting: an expense saved by an earlier version may still hold a wrong tax in the
+        company currency, which nothing recomputes on update."""
+        stale = self.sudo().filtered(
+            lambda e: e.is_multiple_currency and e.scan_tax_amount and e.tax_ids and e.total_amount_currency
+            and e.company_currency_id.compare_amounts(e.tax_amount, e._expense_scan_company_tax()))
+        stale._expense_scan_apply_company_tax()
 
     @api.depends_context('uid')
     def _compute_expense_scan_expense_manager(self):
@@ -516,7 +589,7 @@ class HrExpense(models.Model):
                     and expense._expense_scan_name_is_automatic():
                 expense.name = expense._expense_scan_auto_name(expense.product_id, expense.date)
 
-    @api.onchange('tax_ids', 'product_id', 'total_amount_currency')
+    @api.onchange('tax_ids', 'product_id', 'total_amount_currency', 'quantity', 'currency_id')
     def _onchange_expense_scan_taxes(self):
         """A rate, a category or a total caps the tax, or fills it when empty.
 
@@ -534,20 +607,56 @@ class HrExpense(models.Model):
         An amount already there is not replaced: it often comes from the
         receipt and stays exact with several rates, which a computation from
         a single rate would spoil.
+
+        An amount filled here from the rate is another matter: it follows the
+        total (quantity of a flat-rate category, for one) and the rate. So does
+        an amount the ceiling had to bring down: the figure it replaces is gone.
         """
         for expense in self:
+            if expense._expense_scan_tax_was_filled():
+                # Emptied first: without a single rate, Odoo's computation applies.
+                expense.scan_tax_amount = 0.0
+                expense.expense_scan_tax_emptied = True
             if expense._expense_scan_clamp_tax():
+                if expense.scan_tax_amount and expense._expense_scan_tax_follows_rate():
+                    expense.expense_scan_auto_tax = expense.scan_tax_amount
                 continue
             if expense.scan_tax_amount or not expense.currency_id:
                 continue
-            # Several taxes: Odoo can combine them, a single rate cannot.
-            # Odoo's computation then applies.
-            percent = expense.tax_ids.filtered(lambda tax: tax.amount_type == 'percent')
-            if len(percent) != 1 or len(expense.tax_ids) != 1:
-                continue
-            ceiling = expense._expense_scan_tax_ceiling()
-            if ceiling:
-                expense.scan_tax_amount = expense.currency_id.round(ceiling)
+            amount = expense._expense_scan_rate_tax()
+            if amount:
+                expense.scan_tax_amount = amount
+                expense.expense_scan_auto_tax = amount
+
+    @api.onchange('scan_tax_amount')
+    def _onchange_expense_scan_no_receipt_tax(self):
+        """A receipt tax set to 0 by the user means "no tax": the rate is removed, otherwise its tax
+        would be posted. Only a 0 of the user: a field never filled, 0 written by code, and the field our
+        own code empties on screen (several taxes, rate of 0 %) keep the taxes."""
+        for expense in self:
+            if not expense.scan_tax_amount and not expense.expense_scan_tax_emptied \
+                    and expense.tax_ids and expense.total_amount_currency:
+                expense.tax_ids = [Command.clear()]
+                expense.expense_scan_auto_tax = 0.0
+
+    def _expense_scan_rate_tax(self):
+        """Tax the single percentage rate gives on the total, ``0.0`` otherwise.
+
+        Several taxes: Odoo can combine them, a single rate cannot. Odoo's
+        computation then applies.
+        """
+        self.ensure_one()
+        percent = self.tax_ids.filtered(lambda tax: tax.amount_type == 'percent')
+        if len(percent) != 1 or len(self.tax_ids) != 1 or not self.currency_id:
+            return 0.0
+        return self.currency_id.round(self._expense_scan_tax_ceiling())
+
+    def _expense_scan_tax_was_filled(self):
+        """Tell whether the receipt tax is the one the rate gave, not a figure of its own."""
+        self.ensure_one()
+        return bool(
+            self.currency_id and self.scan_tax_amount and self.expense_scan_auto_tax
+            and not self.currency_id.compare_amounts(self.scan_tax_amount, self.expense_scan_auto_tax))
 
     def _expense_scan_clamp_tax(self):
         """Bring the receipt tax down to the rate ceiling when above it.
@@ -567,8 +676,50 @@ class HrExpense(models.Model):
         if self.currency_id.compare_amounts(
                 abs(self.scan_tax_amount), abs(ceiling) + TAX_ROUNDING_MARGIN) > 0:
             self.scan_tax_amount = self.currency_id.round(ceiling)
+            self.expense_scan_tax_emptied = not self.scan_tax_amount
             return True
         return False
+
+    def _expense_scan_usable_tax(self):
+        """Whether the taxes can carry a receipt tax: one tax only, a percentage with a rate.
+
+        The entry can then book exactly the amount shown. With two taxes, a fixed amount or a group,
+        it could not, short of inventing how to share the amount.
+        """
+        self.ensure_one()
+        tax = self.tax_ids
+        return len(tax) == 1 and tax.amount_type == 'percent' and bool(tax.amount)
+
+    def _expense_scan_check_receipt_tax(self):
+        """Before posting: a receipt tax is booked as shown, or the posting is refused."""
+        for expense in self:
+            if expense.scan_tax_amount and not expense._expense_scan_usable_tax():
+                raise UserError(_(
+                    "Expense \"%(name)s\": the receipt tax of %(amount)s can only be posted with "
+                    "exactly one percentage tax. Keep that tax only, or empty the \"Receipt tax\" "
+                    "field and choose the taxes again to post the tax of their rates.",
+                    name=expense.name, amount=expense._expense_scan_money(expense.scan_tax_amount)))
+
+    def _expense_scan_check_fixed_tax(self):
+        """Before posting: Odoo shows a fixed tax once, in the currency of the company, whatever the
+        entry books for another currency or for a quantity. Refused where the two would differ."""
+        for expense in self:
+            taxes = expense.tax_ids.flatten_taxes_hierarchy()
+            if 'fixed' in taxes.mapped('amount_type') and (
+                    expense.is_multiple_currency
+                    or (expense.payment_mode != 'company_account' and expense.quantity not in (0, 1))):
+                raise UserError(_(
+                    "Expense \"%s\": a tax of a fixed amount cannot be posted on a foreign currency or "
+                    "on a quantity, the entry would not carry the tax shown. Choose a percentage tax.",
+                    expense.name))
+
+    @api.depends('scan_tax_amount', 'tax_ids', 'state')
+    def _compute_expense_scan_tax_unusable(self):
+        for expense in self:
+            expense.expense_scan_tax_unusable = bool(
+                expense.scan_tax_amount and expense.state in ('draft', 'submitted', 'approved')
+                and not expense._origin.account_move_id
+                and not expense._expense_scan_usable_tax())
 
     @api.constrains('tax_ids', 'scan_state')
     def _check_expense_scan_single_tax(self):
@@ -630,41 +781,81 @@ class HrExpense(models.Model):
         read on the receipt would not appear. Adjusting the tax line
         afterwards is fragile (it is recomputed on every change). The base
         is therefore split in two: the part that produces exactly the wanted
-        amount at the chosen rate, and the rest without tax.
+        amount at the chosen rate, and the rest without tax. No split when the
+        rate applied to the total already gives that amount.
 
         The entry stays balanced, the deductible tax is the receipt's and
         the tax tags are set by the usual tax engine.
         """
+        self.sudo()._expense_scan_check_receipt_tax()
+        self.sudo()._expense_scan_check_fixed_tax()
+        self._expense_scan_refresh_company_tax()
         vals_list = super()._prepare_receipts_vals()
         # _prepare_receipts_vals groups by employee and creates one line per
         # expense, in that order: the same grouping is done again here to
         # match each line with its expense.
         for vals, expenses in zip(vals_list, self.sudo().grouped('employee_id').values()):
             extra_lines = []
+            whole = expenses._expense_scan_unsplit(vals.get('line_ids') or [])
             for command, expense in zip(vals.get('line_ids') or [], expenses):
-                remainder = expense._expense_scan_split_base(command)
+                remainder = expense._expense_scan_split_base(command, whole=expense in whole)
                 if remainder is not None:
                     extra_lines.append(remainder)
             if extra_lines:
                 vals['line_ids'] = list(vals['line_ids']) + extra_lines
         return vals_list
 
-    def _expense_scan_split_base(self, command):
+    def _expense_scan_unsplit(self, commands):
+        """Expenses of one entry whose base stays whole, the rate giving the receipt tax.
+
+        With the tax rounded per line this is a matter of each expense. Rounded per tax
+        (Odoo's default), the entry rounds the sum of the unrounded amounts: two receipts
+        of 95.00 at 10 % would give 17.27 instead of 8.64 + 8.64. A base is then left
+        whole only if the tax of the entry, and of each of its lines, stays the same.
+        """
+        currency = self.company_currency_id
+        per_line = self.company_id.tax_calculation_rounding_method == 'round_per_line'
+        #: per tax, the amount (tax included) of each line, as the entry would be with the splits
+        amounts = defaultdict(dict)
+        mixed, candidates = set(), []
+        for command, expense in zip(commands, self):
+            taxes = expense.tax_ids
+            if len(taxes) != 1 or taxes.amount_type != 'percent':
+                mixed.update(taxes.ids + taxes.children_tax_ids.ids)
+                continue
+            rate = taxes.amount
+            if expense.scan_tax_amount and rate:
+                amounts[taxes][expense] = currency.round(expense.tax_amount * (100.0 + rate) / rate)
+                if not currency.compare_amounts(
+                        currency.round(expense.total_amount * rate / (100.0 + rate)), expense.tax_amount):
+                    candidates.append(expense)
+            else:
+                line = command[2]
+                amounts[taxes][expense] = line['price_unit'] * line['quantity']
+        whole = self.browse()
+        for expense in candidates:
+            tax = expense.tax_ids
+            if not per_line:
+                if tax.id in mixed:
+                    continue
+                share = tax.amount / (100.0 + tax.amount)
+                trial = {**amounts[tax], expense: expense.total_amount}
+                total = currency.round(sum(trial.values()) * share)
+                if currency.compare_amounts(total, currency.round(sum(amounts[tax].values()) * share)) \
+                        or currency.compare_amounts(
+                            total, sum(currency.round(amount * share) for amount in trial.values())):
+                    continue
+                amounts[tax] = trial
+            whole |= expense
+        return whole
+
+    def _expense_scan_split_base(self, command, whole=False):
         """Adjust the base line and return the remainder line if there is one."""
         self.ensure_one()
         if not self.scan_tax_amount:
             return None
-        rate = self._expense_scan_max_rate()
-        if not rate:
-            # A missing rate blocks here: without a rate, the receipt tax
-            # cannot go into the entry, and posting without it would lose it
-            # without warning.
-            raise UserError(_(
-                "Expense \"%(name)s\" carries a receipt tax of %(amount)s, "
-                "but no tax with a usable rate. Select the matching tax on the "
-                "expense (or on its category, for the next ones), or empty "
-                "the \"Receipt tax\" field.",
-                name=self.name, amount=self._expense_scan_money(self.scan_tax_amount)))
+        # One percentage tax, checked before.
+        rate = self.tax_ids.amount
 
         line_vals = command[2]
         currency = self.company_currency_id
@@ -673,7 +864,8 @@ class HrExpense(models.Model):
         # hr_expense/models/account_move_line.py). It must therefore get the
         # tax-included amount of the taxed part, not its base, otherwise the
         # tax would be removed a second time.
-        taxed_total = currency.round(self.tax_amount * (100.0 + rate) / rate)
+        taxed_total = self.total_amount if whole \
+            else currency.round(self.tax_amount * (100.0 + rate) / rate)
         remainder = currency.round(self.total_amount - taxed_total)
 
         line_vals['quantity'] = 1
@@ -708,14 +900,33 @@ class HrExpense(models.Model):
         balances, without the base split above. It would post the tax of the
         rate instead of the receipt's without warning.
         """
+        self._expense_scan_check_receipt_tax()
+        self._expense_scan_check_fixed_tax()
         if self.scan_tax_amount and not self._expense_scan_tax_follows_rate():
             raise UserError(_(
                 "The receipt tax (%(amount)s) cannot yet be carried on an "
                 "expense paid by the company. Set the expense back to "
                 "\"Employee (to reimburse)\", or empty the \"Receipt tax\" field "
-                "to let Odoo compute it from the rate.",
+                "if there is no tax to deduct.",
                 amount=self._expense_scan_money(self.scan_tax_amount)))
-        return super()._prepare_payments_vals()
+        self._expense_scan_refresh_company_tax()
+        move_vals, payment_vals = super()._prepare_payments_vals()
+        self._expense_scan_book_shown_tax(move_vals['line_ids'])
+        return move_vals, payment_vals
+
+    def _expense_scan_book_shown_tax(self, commands):
+        """Paid by the company in another currency: Odoo takes the tax from the amount in company
+        currency, a cent away at times from the receipt tax converted, which is the one shown."""
+        if not (self.scan_tax_amount and self.is_multiple_currency):
+            return
+        lines = [command[2] for command in commands]
+        tax_lines = [line for line in lines if line.get('tax_repartition_line_id')]
+        base_line = next(line for line in lines if line.get('expense_id') and line.get('tax_ids'))
+        difference = self.company_currency_id.round(
+            self.tax_amount - sum(line['balance'] for line in tax_lines))
+        if tax_lines and difference:
+            tax_lines[0]['balance'] += difference
+            base_line['balance'] -= difference
 
     # ------------------------------------------------------------------
     # Entry point: receipt uploaded from the expense list
@@ -1002,11 +1213,39 @@ class HrExpense(models.Model):
         main = self.message_main_attachment_id
         return bool(main) and main == self.scan_cropped_attachment_id
 
+    def _expense_scan_own_files(self, attachments):
+        """Those of ``attachments`` that are files of this expense: nothing else is changed with
+        elevated rights, whatever the fields of the expense designate."""
+        self.ensure_one()
+        own = attachments.sudo().filtered(lambda a: a.res_model == 'hr.expense' and a.res_id == self.id)
+        return attachments.browse(own.ids)
+
+    def _expense_scan_check_files(self, vals):
+        """Refuse an image that is not a file of the expense. Only a value that changes is checked: an
+        expense already designating another file stays usable."""
+        for name in ('scan_original_attachment_id', 'scan_cropped_attachment_id'):
+            if not vals.get(name):
+                continue
+            attachment = self.env['ir.attachment'].browse(int(vals[name]))
+            for expense in self:
+                if expense.sudo()[name].id != attachment.id and not expense._expense_scan_own_files(attachment):
+                    raise ValidationError(_("The images of a receipt are files of its expense."))
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        expenses = super().create(vals_list)
+        # Given at the creation (values or defaults of the context): nothing is a file of it yet.
+        for expense in expenses.sudo():
+            files = expense.scan_original_attachment_id | expense.scan_cropped_attachment_id
+            if files != expense._expense_scan_own_files(files):
+                raise ValidationError(_("The images of a receipt are files of its expense."))
+        return expenses
+
     def _expense_scan_original(self):
         """Original photo of the displayed receipt, if it was taken from it."""
         self.ensure_one()
         if self._expense_scan_main_is_derived():
-            return self.scan_original_attachment_id
+            return self._expense_scan_own_files(self.scan_original_attachment_id)
         return self.env['ir.attachment']
 
     def _expense_scan_forget_original(self):
@@ -1023,7 +1262,7 @@ class HrExpense(models.Model):
                 'expense_scan_manual_retouch': False,
                 'expense_scan_retouch_params': False,
             })
-            original.sudo().unlink()
+            self._expense_scan_own_files(original).sudo().unlink()
 
     def _expense_scan_retouch_source(self):
         """Starting image of the retouch: the original photo, otherwise the displayed one."""
@@ -1298,7 +1537,7 @@ class HrExpense(models.Model):
             # As for the image cropped by the scan: the original becomes a
             # field attachment, left out of the list of receipts and of the
             # journal entry, reachable through "Original photo".
-            original.sudo().write({'res_field': 'scan_original_attachment_id'})
+            self._expense_scan_own_files(original).sudo().write({'res_field': 'scan_original_attachment_id'})
             values.update({
                 'scan_original_attachment_id': original.id,
                 'scan_cropped_attachment_id': retouched.id,
@@ -1583,7 +1822,8 @@ class HrExpense(models.Model):
                 raise
             except Exception as error:  # noqa: BLE001
                 # The reasons the employee can act on are said to them; the others stay for the managers.
-                for_user = isinstance(error, UserError) or _expense_scan_is_damaged_image(error)
+                for_user = (isinstance(error, UserError) and not isinstance(error, ExpenseScanSetupError)
+                            or _expense_scan_is_damaged_image(error))
                 if for_user:
                     _logger.info("Receipt scan of expense %s not possible: %s", expense.id, error)
                 else:
@@ -1624,7 +1864,8 @@ class HrExpense(models.Model):
     def _compute_expense_scan_user_message(self):
         # scan_message is kept for the managers (field group): the reason meant for everyone is read here.
         for expense in self:
-            expense.expense_scan_user_message = expense.sudo().scan_message                 if expense.expense_scan_error_for_user else False
+            expense.expense_scan_user_message = (
+                expense.sudo().scan_message if expense.expense_scan_error_for_user else False)
 
     def _expense_scan_duplicates(self, date=None, total=None):
         """Other expenses of the employee that look like this one: the same receipt file, or the same day and
@@ -1645,7 +1886,8 @@ class HrExpense(models.Model):
                 ('id', '!=', own), ('employee_id', '=', self.employee_id.id), ('date', '=', date),
                 ('total_amount_currency', '=', total), ('currency_id', '=', self.currency_id.id),
                 ('state', '!=', 'refused')], limit=5)
-        checksums = (self.sudo().attachment_ids | self.sudo().scan_original_attachment_id).mapped('checksum')
+        checksums = (self.sudo().attachment_ids
+                     | self._expense_scan_own_files(self.scan_original_attachment_id).sudo()).mapped('checksum')
         if own and checksums:
             files = self.env['ir.attachment'].sudo().search([
                 ('res_model', '=', 'hr.expense'), ('res_id', '!=', own), ('checksum', 'in', checksums),
@@ -1661,7 +1903,11 @@ class HrExpense(models.Model):
         attachment = self.message_main_attachment_id or self.attachment_ids[:1]
         if not attachment or (not force and self.scan_state != 'none'):
             return
-        kind = (attachment.name or '').rpartition('.')[2].upper() if '.' in (attachment.name or '')             else (attachment.mimetype or '?')
+        # Entered by hand (an amount typed), the file is only a document kept with it: nothing failed.
+        if not force and self.total_amount_currency:
+            return
+        name = attachment.name or ''
+        kind = name.rpartition('.')[2].upper() if '.' in name else (attachment.mimetype or '?')
         self.write({
             'scan_state': 'error',
             'scan_message': _("A %(kind)s file cannot be read: attach the receipt as a photo (JPEG, PNG, WebP) "
@@ -1697,7 +1943,7 @@ class HrExpense(models.Model):
         if self._expense_scan_is_pdf(attachment):
             converted = preprocess.pdf_first_page_to_image_bytes(data)
             if not converted:
-                raise UserError(_(
+                raise ExpenseScanSetupError(_(
                     "The PDF could not be converted. Install \"pdf2image\" and "
                     "the \"poppler-utils\" system package to scan PDFs."))
             return converted
@@ -1712,7 +1958,7 @@ class HrExpense(models.Model):
         self.ensure_one()
         ok, message = preprocess.dependencies_status()
         if not ok:
-            raise UserError(message)
+            raise ExpenseScanSetupError(message)
 
         company = self.company_id or self.env.company
         timer = Stopwatch(on_lap=progress)
@@ -2276,7 +2522,8 @@ class HrExpense(models.Model):
         after['expense_scan_read_values'] = json.dumps(dict({
             name: self._expense_scan_comparable(name) for name in self.READ_VALUE_FIELDS},
             # For the report of corrections only: a merchant is never kept.
-            expense_scan_merchant=self.expense_scan_merchant or False))
+            expense_scan_merchant=self.expense_scan_merchant or False,
+            **self._expense_scan_receipt_amounts(result)))
         after['expense_scan_manual_fields'] = ','.join(sorted(keep)) or False
         # No date printed on the receipt, and none typed by the employee: the day stays, to be confirmed.
         after['expense_scan_date_state'] = 'missing' if result.value('date') is None and 'date' not in keep \
@@ -2389,11 +2636,20 @@ class HrExpense(models.Model):
         """
         labels = set()
         Product = self.env['product.product'].sudo().with_context(active_test=False)
-        for code, _name in self.env['res.lang'].get_installed():
+        for code in self._expense_scan_name_languages():
             labels.add(self.with_context(lang=code).env._("Receipt").lower())
             products = Product.with_context(lang=code).search([('can_be_expensed', '=', True)])
             labels.update(name.lower() for name in products.mapped('name') if name)
         return labels
+
+    def _expense_scan_name_languages(self):
+        """Languages an automatic description may be written in.
+
+        The installed ones, and English: Odoo writes the source name when no language is given (import, API),
+        even on a database where English is not installed.
+        """
+        codes = [code for code, _name in self.env['res.lang'].get_installed()]
+        return codes if 'en_US' in codes else codes + ['en_US']
 
     def _expense_scan_name_is_automatic(self, labels=None):
         """Tell whether the description is still the one set by Odoo or the scan.
@@ -2433,7 +2689,7 @@ class HrExpense(models.Model):
     def _expense_scan_date_name_patterns(self):
         """Patterns of an automatic description, one per installed language."""
         patterns = []
-        for code, _name in self.env['res.lang'].get_installed():
+        for code in self._expense_scan_name_languages():
             text = self.with_context(lang=code)._expense_scan_date_name('XCATEGORYX', 'XDATEX')
             pattern = re.escape(text).replace('XCATEGORYX', r'(?P<label>.+?)')
             pattern = pattern.replace('XDATEX', r'.*\d.*')
@@ -2749,6 +3005,7 @@ class HrExpense(models.Model):
             elif tax_amount and self._expense_scan_tax_fits(
                     tax_amount, values.get('total_amount_currency'), effective_rate):
                 values['scan_tax_amount'] = tax_amount
+                values['expense_scan_auto_tax'] = 0.0  # read on the receipt, even if equal to the rate's
             else:
                 # No usable VAT: the receipt carries none (card slip) or the
                 # reading is inconsistent. In both cases, keeping the
@@ -2761,6 +3018,8 @@ class HrExpense(models.Model):
         for name in ('tax_ids', 'scan_tax_amount'):
             if name in keep:
                 values.pop(name, None)
+        if 'scan_tax_amount' in keep:
+            values.pop('expense_scan_auto_tax', None)
 
         if company.expense_scan_reinvoice and not keep & set(self.REINVOICE_FIELDS):
             # The project is looked up at the date of the receipt, not of the
@@ -2958,7 +3217,7 @@ class HrExpense(models.Model):
         # out of its searches, so it disappears from the list of receipts and
         # is no longer copied onto the journal entry. It stays reachable in
         # full through the "Original photo" field, which points to it by id.
-        attachment.sudo().write({'res_field': 'scan_original_attachment_id'})
+        self._expense_scan_own_files(attachment).sudo().write({'res_field': 'scan_original_attachment_id'})
         return {
             'scan_original_attachment_id': attachment.id,
             'scan_cropped_attachment_id': cropped.id,

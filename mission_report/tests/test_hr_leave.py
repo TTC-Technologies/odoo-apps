@@ -16,6 +16,8 @@ class TestHrLeaveMissionReport(TransactionCase):
         super().setUpClass()
         # These tests read the French texts of the module.
         cls.env['res.lang']._activate_lang('fr_FR')
+        # A database may not have loaded French before: activating it does not load the translations.
+        cls.env['ir.module.module']._load_module_terms(['mission_report'], ['fr_FR'])
         cls.env = cls.env(context=dict(cls.env.context, lang='fr_FR'))
         cls.company = cls.env.user.company_id
         cls.user = cls.env['res.users'].create({
@@ -57,6 +59,21 @@ class TestHrLeaveMissionReport(TransactionCase):
         self.assertTrue(leave.holiday_status_id)
         self.assertEqual(leave.holiday_status_id.name, 'Activité')
 
+    def test_mission_with_own_schedule_needs_no_french_time_off_type(self):
+        """French company without a reference time off type, employee with a schedule of their own."""
+        if 'l10n_fr_reference_leave_type' not in self.company._fields:
+            self.skipTest("l10n_fr_hr_holidays is not installed")
+        self.company.country_id = self.env.ref('base.fr')
+        self.company.l10n_fr_reference_leave_type = False
+        self.employee.resource_calendar_id = self.company.resource_calendar_id.copy()
+        leave = self.env['hr.leave'].create({
+            'employee_id': self.employee.id,
+            'project_id': self.project.id,
+            'request_date_from': '2026-08-26',
+            'request_date_to': '2026-08-26',
+        })
+        self.assertEqual(leave.number_of_days, 1.0)
+
     def test_partner_id_follows_project(self):
         leave = self.env['hr.leave'].create({
             'employee_id': self.employee.id,
@@ -97,8 +114,7 @@ class TestHrLeaveMissionReport(TransactionCase):
         })
         self.assertEqual(leave.entry_type, 'leave')
 
-    def test_entry_type_leave_defaults_to_first_leave_type(self):
-        first_type = self.env['hr.leave.type'].search([], limit=1)
+    def test_entry_type_leave_chooses_no_type_without_days_left(self):
         leave = self.env['hr.leave'].new({
             'employee_id': self.employee.id,
             'project_id': self.project.id,
@@ -106,7 +122,7 @@ class TestHrLeaveMissionReport(TransactionCase):
         })
         leave.entry_type = 'leave'
         leave._onchange_entry_type()
-        self.assertEqual(leave.holiday_status_id, first_type)
+        self.assertFalse(leave.holiday_status_id)
 
     def test_entry_type_mission_defaults_to_first_available_project(self):
         leave = self.env['hr.leave'].new({

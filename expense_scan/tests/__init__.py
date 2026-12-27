@@ -40,3 +40,13 @@ from . import test_scan_edges
 from . import test_mileage_limits
 from . import test_security_rights
 from . import test_mileage_ign
+from . import test_anomalies
+from . import test_mobile_help
+from . import test_attachment_rights
+from . import test_reinvoice_split
+from . import test_split_rounding
+from . import test_screen_details
+from . import test_flat_rate_tax
+from . import test_currency_tax
+from . import test_receipt_tax_ledger
+from . import test_phone_menu

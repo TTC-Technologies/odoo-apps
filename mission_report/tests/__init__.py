@@ -15,3 +15,8 @@ from . import test_heures
 from . import test_cas_limites
 from . import test_margin
 from . import test_translations
+from . import test_anomalies
+from . import test_ergonomics
+from . import test_entry_rights
+from . import test_uninstall
+from . import test_sale_views

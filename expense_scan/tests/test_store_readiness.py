@@ -19,6 +19,12 @@ from ..models import native_tweaks
 class NativeRecords(common.TransactionCase):
     """Access to the records of Odoo that the options change."""
 
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        # The names are compared in English, which a French database does not have.
+        cls.env['res.lang']._activate_lang('en_US')
+
     def menu_name(self):
         return self.env.ref(native_tweaks.MENU_XMLID).with_context(lang='en_US').name
 
@@ -93,6 +99,8 @@ class TestNativeTweaks(NativeRecords):
         self.set_options(menu=True, month=True, filters=True)
         self.env.ref(native_tweaks.ROOT_MENU_XMLID).web_icon = native_tweaks.MODULE_ICON
         native_tweaks.restore(self.env)
+        self.assertEqual(self.env.ref(native_tweaks.ROOT_MENU_XMLID).sequence,
+                         native_tweaks.ORIGINAL_SEQUENCE)
         self.assertEqual(self.menu_name(), native_tweaks.ORIGINAL_MENU_NAME)
         for context in self.contexts():
             self.assertNotIn(native_tweaks.MONTH_KEY, context)

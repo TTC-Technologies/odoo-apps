@@ -53,21 +53,20 @@ class ExpenseScanPlace(models.Model):
         "A latitude lies between -90 and 90, a longitude between -180 and 180.",
     )
 
-    @api.depends('name', 'kind')
-    def _compute_display_name(self):
-        icons = {'home': "🏠", 'work': "🏢", 'customer': "🤝", 'airport': "✈", 'station': "🚆"}
-        for place in self:
-            icon = icons.get(place.kind)
-            place.display_name = "%s %s" % (icon, place.name) if icon else place.name
-
     def _expense_scan_point(self):
         """The place on the map, looked up first if needed: a ``geo.Point``."""
         self.ensure_one()
         if not (self.latitude or self.longitude):
             found = self._expense_scan_geocode(self.address or self.name)
             if not found:
-                raise UserError(_("\"%s\" was not found on the map: write its address "
-                                  "more fully (street, town).", self.name))
+                if self.kind == 'home':
+                    raise UserError(_("\"%s\" was not found on the map: write the private address more fully "
+                                      "(street, town) in your profile, or ask HR to do it.", self.name))
+                if self.partner_id:
+                    raise UserError(_("\"%s\" was not found on the map: write the address of the contact "
+                                      "more fully (street, town).", self.name))
+                raise UserError(_("\"%s\" was not found on the map: write its address more fully (street, "
+                                  "town) under Expenses, Configuration, Places.", self.name))
             self.sudo().write({'latitude': found.lat, 'longitude': found.lon,
                                'address': self.address or found.label})
         return geo.Point(self.latitude, self.longitude, self.name)
